@@ -191,8 +191,8 @@ on 2026-11-23). See `DESIGN.md` for the idea and decisions.
       `~/.config/kdeglobals` (Artix-dark) from `/etc/skel` that overrides it; move it away to get
       Homestead's. Depends on dex, papirus-icon-theme, ttf-dejavu, xcursor-neutral, and
       xed, playerctl and mpv-mpris, which pulls mpv (key bindings), brightnessctl and libnotify
-      (homestead-osd); zenity (tint2 clock) and geany (menu's config editor) are
-      optional. The `firefox-nightly` key binding has no Artix package (Superseded: `firefox-nightly-bin`
+      (homestead-osd), and libxml2 (homestead-keys, the W-F12 key cheat sheet); zenity (tint2 clock)
+      and geany (menu's config editor) are optional. The `firefox-nightly` key binding has no Artix package (Superseded: `firefox-nightly-bin`
       from this repo installs `/usr/bin/firefox-nightly`). Licence unknown: the theme is
       the owner's, `KDE-classic`'s source is unknown, six sounds are sound-theme-freedesktop's.
       Upgrading from `openbox-homestead` 2, `tint2-homestead` 1 or `obmenu-generator` 1 leaves their

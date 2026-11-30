@@ -7,8 +7,8 @@
 # six of the eight sounds are sound-theme-freedesktop's files (see its CREDITS), desktop-login.oga and
 # device-added.oga are of unknown origin.
 pkgname=homestead-theme
-_commit=01807476a829d08aefbf3424f5725a6a2eb02f4b
-pkgver=r47.g0180747
+_commit=de152231675441f67dbe2a1576c4fb5b8bcf5864
+pkgver=r55.gde15223
 pkgrel=1
 pkgdesc="Homestead desktop theme and default Openbox, tint2, kitty, obmenu-generator, GTK, dunst and KDE settings"
 arch=('any')
@@ -18,10 +18,11 @@ license=('LicenseRef-unknown')
 # Homestead icon theme inherits Papirus-Dark. xed, playerctl (media keys),
 # mpv-mpris (pulls mpv; W-m opens mpv, and the plugin lets playerctl control it), brightnessctl and
 # libnotify (notify-send, for homestead-osd and homestead-shot), scrot, xclip and xdg-user-dirs (homestead-shot,
-# the screenshot keys): rc.xml key bindings; the rest of what autostart and rc.xml run
+# the screenshot keys), libxml2 (xmllint; homestead-keys, the W-F12 keybind cheat sheet, which opens in
+# kitty from zpt-artix-desktop): rc.xml key bindings; the rest of what autostart and rc.xml run
 # comes with zpt-artix-desktop.
 depends=('dex' 'papirus-icon-theme' 'ttf-dejavu' 'xcursor-neutral' 'xed' 'playerctl' 'mpv-mpris' 'brightnessctl' 'scrot' 'xclip' 'xdg-user-dirs'
-         'libnotify')
+         'libnotify' 'libxml2')
 optdepends=('zenity: calendar on a click on the tint2 clock'
             'geany: editor for the menu entries that edit the obmenu-generator config')
 makedepends=('git')

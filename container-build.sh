@@ -11,7 +11,8 @@ exec podman run --rm --log-driver k8s-file --userns=keep-id --user root -e HOST_
     pacman -Syu --noconfirm --needed >/dev/null || exit
     # repo/ as a local repo: build.sh retries packages that need another package of this repo.
     printf "\n[zpt-artix]\nSigLevel = Optional TrustAll\nServer = file:///zpt-artix/repo\n" >> /etc/pacman.conf
-    # An empty sync db until build.sh syncs it: pacman -S refuses to run with a repo that has none.
-    tar -czf /var/lib/pacman/sync/zpt-artix.db -T /dev/null
+    # Its sync db is repo/zpt-artix.db, so makepkg -s finds packages built earlier (dex, homestead-theme).
+    # On a first build there is none yet: an empty one, as pacman -S refuses to run with a repo that has none.
+    cp repo/zpt-artix.db /var/lib/pacman/sync/zpt-artix.db 2>/dev/null || tar -czf /var/lib/pacman/sync/zpt-artix.db -T /dev/null
     echo "#$HOST_UID ALL=(ALL) NOPASSWD: ALL" > /etc/sudoers.d/builder
     sudo -u "#$HOST_UID" env HOME=/tmp MAKEPKG_EXTRA="-s --noconfirm" ./build.sh "$@"' sh "$@"
