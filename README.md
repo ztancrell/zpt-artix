@@ -199,8 +199,8 @@ on 2026-11-23). See `DESIGN.md` for the idea and decisions.
       stock files in place (pacman keeps existing `/etc` files) and installs Homestead's as `.pacnew`:
       move each `.pacnew` over its file (`/etc/xdg/openbox/*`, `/etc/xdg/tint2/tint2rc`,
       `/etc/xdg/obmenu-generator/schema.pl`). A fresh install gets Homestead's directly.
-    - `homestead-wallpapers`: 255 wallpapers in `/usr/share/backgrounds/homestead/` (artstation,
-      berserk, sst, templars, wingedhussars; 300M), which the autostart's feh picks from at random.
+    - `homestead-wallpapers`: 259 wallpapers in `/usr/share/backgrounds/homestead/` (artstation,
+      berserk, history, sst, templars, wingedhussars; 334M), which the autostart's feh picks from at random.
       Most are other artists' work; licences unknown.
     - `homestead-hidpi`: 2x scaling for Retina machines only (the 2560x1600 MacBook Pro); not in
       `zpt-artix-desktop`. `/etc/X11/xinit/xinitrc.d/50-homestead-hidpi.sh`, which ly's
