@@ -1,9 +1,9 @@
 # The owner's wallpapers, from homestead's wallpapers/. Most are other artists' work; licences unknown.
 pkgname=homestead-wallpapers
-_commit=30bbd7391c8016495108a86ae25f58fe0a9904c8
-pkgver=r22.g30bbd73
+_commit=67946dd3c473704eb98805375a9d88e9e915baaf
+pkgver=r61.g67946dd
 pkgrel=1
-pkgdesc="Homestead wallpapers (artstation, berserk, sst, templars, wingedhussars)"
+pkgdesc="Homestead wallpapers (artstation, berserk, history, sst, templars, wingedhussars)"
 arch=('any')
 url="https://github.com/ztancrell/homestead"
 license=('LicenseRef-unknown')
