@@ -371,7 +371,7 @@ on 2026-11-23). See `DESIGN.md` for the idea and decisions.
     (above). A tarball install left in place still wins, as `~/.local/bin/firefox-nightly` and
     `~/.local/share/applications/firefox-nightly.desktop` come before the package's: delete those two
     and the tarball's folder to use the package.
-- Mirrored, not built: `linux-cachyos-eac` (7.3.5-2) and `cachyos-eac-signing-key` (1-2) are
+- Mirrored, not built: `linux-cachyos-eac` (7.3.7-3) and `cachyos-eac-signing-key` (1-2) are
   CachyOS's signed packages, copied into `repo/` unchanged with their `.sig` by `mirror-cachyos.sh`.
   CI then deletes CachyOS's `.sig` and signs them with the zpt-artix key, like every other package.
   The kernel and the systemd-boot file must keep CachyOS's Secure Boot signature, so they are never
