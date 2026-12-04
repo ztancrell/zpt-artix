@@ -3,8 +3,8 @@
 # Artix: no systemd. libudev (Artix's, no libsystemd) replaces systemd-libs; systemd-logind support
 # talks to elogind over D-Bus, as in Artix's own xlibre-xserver (-D systemd_logind=true).
 pkgname=xlibre-xserver-homestead
-_commit=0df24683e6ac74aa8fdaf3626285601bf7c94dac
-pkgver=25.2.0.r24153.g0df2468
+_commit=fa2292bda43e1a4b0c0fd1c984135af20d61c695
+pkgver=25.2.0.r24155.gfa2292b
 pkgrel=1
 pkgdesc="XLibre X server (homestead fork), incl. common files and SDK"
 arch=('x86_64')
