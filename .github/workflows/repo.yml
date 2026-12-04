@@ -1,6 +1,9 @@
-# Build every package in a clean Artix container, mirror CachyOS's EAC packages, check and sign
+# Build the packages in a clean Artix container, mirror CachyOS's EAC packages, check and sign
 # everything with the zpt-artix key, and publish the signed pacman repo as the assets of the
 # rolling release "repo". See README "CI".
+# A push builds only the pkgs/ dirs changed since the commit the release was built from (ci-changed.sh);
+# job sign keeps every other package and its .sig from the release. The weekly run and a manual run
+# rebuild everything.
 # Two jobs: package builds run third-party code as builder with NOPASSWD sudo, so a build could leave a root
 # process behind that reads later steps' secrets or swaps gpg/repo-add. Job build therefore gets a read-only
 # token and no secrets, and hands only the package files on as an artifact; job sign, on a fresh runner that
@@ -9,12 +12,16 @@ name: repo
 on:
   push:
     branches: [master]
+    paths-ignore: ['*.md', 'docs/**']  # top-level docs only: a pkgs/*/*.md can be a package source
   schedule:
     - cron: '17 4 * * 1'  # weekly: catches Artix updates breaking the builds
   workflow_dispatch:
+    inputs:
+      full:
+        description: Rebuild every package (off = only what changed since the published commit)
+        type: boolean
+        default: true
 permissions: {}  # each job sets its own; nothing here grants write
-concurrency:
-  group: repo
 defaults:
   run:
     shell: bash
@@ -27,6 +34,13 @@ jobs:
     container: docker.io/artixlinux/artixlinux:base-devel
     permissions:
       contents: read  # runs package build code: no secrets, no write token
+    # A newer run of the same kind cancels this build: its plan covers this run's changes too, since the base
+    # is the last published commit. Job sign has its own group and is never cancelled mid-publish.
+    concurrency:
+      group: repo-build-${{ github.event_name }}
+      cancel-in-progress: true
+    outputs:
+      mode: ${{ steps.plan.outputs.mode }}  # full, incremental, or none (nothing to build or publish)
     steps:
       - name: Set up container
         run: |
@@ -37,32 +51,92 @@ jobs:
         with:
           # Package builds run third-party code as builder (NOPASSWD sudo): keep the token out of .git/config.
           persist-credentials: false
-      - name: Build
+          fetch-depth: 0  # ci-changed.sh diffs against the published commit
+      - name: Plan what to build
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FULL: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.full) }}
         run: |
-          chown -R builder .
-          # -c deletes each package's src/ and pkg/ after it builds: scx-scheds' src/ alone is ~4 GB.
-          # Packages that need other zpt-artix packages need no build order: build.sh skips the dep
-          # check for *-openrc and zpt-artix-*, scx-tools adds scx-scheds only in package(), and
-          # build.sh retries packages that build against another one (xlibre-input-libinput-homestead)
-          # against repo/, added here as a local repo.
-          printf '\n[zpt-artix]\nSigLevel = Optional TrustAll\nServer = file://%s/repo\n' "$PWD" >> /etc/pacman.conf
-          # An empty sync db until build.sh syncs it: pacman -S refuses to run with a repo that has none.
-          tar -czf /var/lib/pacman/sync/zpt-artix.db -T /dev/null
-          sudo -H -u builder env MAKEPKG_EXTRA="-s --noconfirm -c" ./build.sh
+          git config --global --add safe.directory "$PWD"  # the checkout is not owned by root
+          if [ "$FULL" = true ]; then
+            plan=full
+          else
+            # The release notes name the commit it was built from ("built from <sha>"); none means full.
+            base=$(gh release view repo -R "$GITHUB_REPOSITORY" --json body -q .body |
+              grep -o 'built from [0-9a-f]\{40\}' | cut -d' ' -f3) || base=
+            plan=$(./ci-changed.sh "$base")
+          fi
+          if [ "$plan" = full ]; then
+            mode=full
+          else
+            { read -r pass1; read -r pass2 || true; } <<< "$plan"  # $() dropped an empty line 2
+            if [ -n "$pass1$pass2" ]; then mode=incremental; else mode=none; fi
+            printf 'pass1=%s\npass2=%s\n' "$pass1" "$pass2" >> "$GITHUB_OUTPUT"
+          fi
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          { echo "## Plan: $mode (base ${base:-none})"; [ "$mode" = full ] || printf '%s\n\n%s\n' "$pass1" "$pass2"; } >> "$GITHUB_STEP_SUMMARY"
+      # Fail fast: the downloads and signature checks run before the long build.
       - name: Mirror CachyOS's EAC packages
+        if: steps.plan.outputs.mode == 'full'
         run: |
           # Verifies each package against CachyOS's key by fingerprint and refuses on any failure.
           ./mirror-cachyos.sh
           # Pacman on Artix trusts only the zpt-artix key: drop CachyOS's signatures, re-signed below.
           rm -v repo/*.sig
+      - name: Set up the local repos
+        if: steps.plan.outputs.mode != 'none'
+        run: |
+          # build.sh retries packages that build against another one (xlibre-input-libinput-homestead) against
+          # repo/, added here as a local repo.
+          printf '\n[zpt-artix]\nSigLevel = Optional TrustAll\nServer = file://%s/repo\n' "$PWD" >> /etc/pacman.conf
+          # An empty sync db until build.sh syncs it: pacman -S refuses to run with a repo that has none.
+          tar -czf /var/lib/pacman/sync/zpt-artix.db -T /dev/null
+          [ "${{ steps.plan.outputs.mode }}" = incremental ] || exit 0
+          # An incremental build installs the unchanged zpt-artix packages it needs (xlibre-xserver-devel,
+          # homestead-theme) from the published release, after repo/: a fresh build of this run wins. A repo's db
+          # is fetched as <repo name>.db, so the release's zpt-artix.db is renamed into a local dir, listed first;
+          # pacman falls back to the next Server for the packages. Signatures are checked against the zpt-artix key.
+          pacman-key --add zpt-artix.asc && pacman-key --lsign-key "$KEY"
+          rel=https://github.com/$GITHUB_REPOSITORY/releases/download/repo
+          mkdir -p /srv/zpt-artix-release
+          curl -fL --retry 3 -o /srv/zpt-artix-release/zpt-artix-release.db "$rel/zpt-artix.db"
+          curl -fL --retry 3 -o /srv/zpt-artix-release/zpt-artix-release.db.sig "$rel/zpt-artix.db.sig"
+          # Fails here, before the build, if the release db is missing or its signature is bad. Installed as the
+          # sync db directly: pacman -Sy would also sync [zpt-artix], whose repo/ has no db yet.
+          pacman-key --verify /srv/zpt-artix-release/zpt-artix-release.db.sig /srv/zpt-artix-release/zpt-artix-release.db
+          cp /srv/zpt-artix-release/zpt-artix-release.db* /var/lib/pacman/sync/
+          printf '\n[zpt-artix-release]\nServer = file:///srv/zpt-artix-release\nServer = %s\n' "$rel" >> /etc/pacman.conf
+      - name: Build
+        if: steps.plan.outputs.mode != 'none'
+        env:
+          PASS1: ${{ steps.plan.outputs.pass1 }}
+          PASS2: ${{ steps.plan.outputs.pass2 }}
+        run: |
+          chown -R builder .
+          # -c deletes each package's src/ and pkg/ after it builds: scx-scheds' src/ alone is ~4 GB.
+          # Packages that need other zpt-artix packages need no build order: build.sh skips the dep
+          # check for *-openrc and zpt-artix-*, scx-tools adds scx-scheds only in package(), and
+          # build.sh retries packages that build against another one against repo/.
+          build() { sudo -H -u builder env MAKEPKG_EXTRA="-s --noconfirm -c" ./build.sh "$@"; }
+          if [ "${{ steps.plan.outputs.mode }}" = full ]; then build; exit; fi
+          # Never call build.sh without arguments here: that builds everything.
+          [ -z "$PASS1" ] || build $PASS1
+          [ -n "$PASS2" ] || exit 0
+          # Pass 2 builds against pass 1's packages: sync the db build.sh just wrote for repo/.
+          pacman -Sy
+          build $PASS2
       - name: namcap (report only)
+        if: steps.plan.outputs.mode != 'none'
         run: |
           for f in repo/*.pkg.tar.zst; do namcap "$f"; done | tee namcap.txt
           { echo "## namcap: $(grep -c ' E: ' namcap.txt) errors, $(grep -c ' W: ' namcap.txt) warnings"
             echo '```'; cat namcap.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-      # Only the package files go on: the db is rebuilt and signed in job sign, and its zpt-artix.db/.files
-      # symlinks would not survive the artifact anyway.
+      # Only the package files built here go on (on an incremental run, the release's packages were installed
+      # from pacman's cache, never copied to repo/): the db is rebuilt and signed in job sign, and its
+      # zpt-artix.db/.files symlinks would not survive the artifact anyway.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: steps.plan.outputs.mode != 'none'
         with:
           name: packages
           path: repo/*.pkg.tar.zst
@@ -72,11 +146,17 @@ jobs:
   sign:
     # A fresh runner and container that never runs package build code: the only job with the secrets.
     needs: build
+    if: needs.build.outputs.mode != 'none'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     container: docker.io/artixlinux/artixlinux:base
     permissions:
       contents: write  # publish the release
+    # Never cancelled: a cancel mid-publish could leave the db naming packages not uploaded yet. Shared with
+    # nightly.yml, so the two never write the release at once.
+    concurrency:
+      group: repo
+      cancel-in-progress: false
     steps:
       - name: Set up container
         run: pacman -Syu --noconfirm --needed gnupg pacman github-cli diffutils  # gpg, repo-add, gh, diff
@@ -84,6 +164,24 @@ jobs:
         with:
           name: packages
           path: repo
+      - name: Keep the unchanged packages
+        # Incremental runs: every published package that job build did not rebuild stays, with its zpt-artix
+        # .sig, downloaded straight from the release (never through job build); the next step verifies each
+        # signature. A rebuilt package replaces every published version of the same name.
+        if: needs.build.outputs.mode == 'incremental'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          r=(repo -R "$GITHUB_REPOSITORY")
+          name() { sed 's/-[^-]*-[^-]*-[^-]*\.pkg\.tar\.zst$//'; }  # name-ver-rel-arch.pkg.tar.zst -> name
+          ls repo | name > built.txt  # a file, not a pipe into grep -q: an early exit would SIGPIPE the writer
+          gh release view "${r[@]}" --json assets -q '.assets[].name' | grep '\.pkg\.tar\.zst$' |
+            while read -r a; do grep -qxF "$(name <<< "$a")" built.txt || echo "$a"; done > kept.txt
+          args=()
+          while read -r a; do args+=(-p "$a" -p "$a.sig"); done < kept.txt
+          [ ${#args[@]} -eq 0 ] || gh release download "${r[@]}" -D repo "${args[@]}"  # no -p downloads everything
+          sed -i 'p;s/$/.sig/' kept.txt  # the publish step skips re-uploading these
+          echo "kept $(grep -vc '\.sig$' kept.txt) published packages"
       - name: Sign packages and db
         env:
           GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
@@ -98,7 +196,11 @@ jobs:
           printf 'pinentry-mode loopback\npassphrase-file %s\n' "$GNUPGHOME/passphrase" > "$GNUPGHOME/gpg.conf"
           gpg --batch --import <<< "$GPG_PRIVATE_KEY"
           cd repo
-          for f in *.pkg.tar.zst; do gpg --batch -u "$KEY" --detach-sign "$f"; done
+          # Sign job build's packages; a kept one has its .sig from the release: verify it against the zpt-artix
+          # key, the only key in this keyring.
+          for f in *.pkg.tar.zst; do
+            if [ -e "$f.sig" ]; then gpg --batch --verify "$f.sig" "$f"; else gpg --batch -u "$KEY" --detach-sign "$f"; fi
+          done
           rm -f zpt-artix.*
           repo-add --sign --verify --key "$KEY" zpt-artix.db.tar.zst *.pkg.tar.zst
       - name: Publish rolling release "repo"
@@ -114,8 +216,10 @@ jobs:
             gh release create "${r[@]}" --target "$GITHUB_SHA" --title "zpt-artix pacman repo" --notes "$notes"
           # The release is never missing: packages go up first, the db (zpt-artix.db/.files and .sig) last, so
           # the db never names a package that is not there yet; stale assets go only after the new db is up.
-          shopt -s extglob
-          gh release upload "${r[@]}" --clobber dist/!(zpt-artix.*)
+          # Kept packages (kept.txt, incremental runs) are already up, unchanged: skip them.
+          touch kept.txt
+          mapfile -t new < <(ls dist | grep -v '^zpt-artix\.' | grep -vxF -f kept.txt)
+          [ ${#new[@]} -eq 0 ] || gh release upload "${r[@]}" --clobber "${new[@]/#/dist/}"
           gh release upload "${r[@]}" --clobber dist/zpt-artix.*
           gh release view "${r[@]}" --json assets -q '.assets[].name' | sort | comm -23 - <(ls dist | sort) |
             while read -r a; do gh release delete-asset "${r[@]}" "$a" --yes; done

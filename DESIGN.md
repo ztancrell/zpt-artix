@@ -176,3 +176,7 @@ Checked in the Artix base-devel container, 2026-11-19 (built in `zpt-artix`):
     after resume.
   - The 2019 Mac runs Artix's `linux` with `linux-headers` for the T2 DKMS modules. The EAC kernel
     stays on the desktop; its headers are not mirrored.
+- 2026-12-04: CI builds only what changed: a push rebuilds the `pkgs/<dir>`s changed since the
+  commit the release was built from (recorded in the release notes) and keeps every other published
+  package and its signature; shared build scripts, keys or the workflow mean a full rebuild, as do
+  the weekly run and a manual run. The `build`/`sign` job split stays as it was. See README "CI".
