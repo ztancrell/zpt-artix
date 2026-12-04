@@ -407,6 +407,8 @@ on 2026-11-23). See `DESIGN.md` for the idea and decisions.
   `MAKEPKG_EXTRA="-s --noconfirm"`, so build deps are installed in the container only and packages
   link against Artix libraries, not the host's. It adds `repo/` to the container's `pacman.conf`
   as the local `[zpt-artix]` repo (unsigned, container only).
+- `ci-changed.sh`: decides what a CI push builds, see [CI](#ci); `ci-changed-test.sh` checks it against
+  fixed lists of changed paths (`./ci-changed-test.sh`).
 - `test-openrc.sh`: checks an installed OpenRC service, see [Test an OpenRC service](#test-an-openrc-service).
 - `repo/`: the built local repo (not committed).
 - `.github/workflows/repo.yml`, `.github/workflows/nightly.yml`: CI, see [CI](#ci).
@@ -445,35 +447,67 @@ means the daemon process is running). The boot check stays manual:
 
 ## CI
 
-`.github/workflows/repo.yml` runs on every push to `master`, weekly (Monday 04:17 UTC) and by hand
-(Actions tab, "Run workflow", or `gh workflow run repo`). It has two jobs, so the package builds
-(third-party code, run as a build user with passwordless sudo) never share a machine with the
-signing key or a write-capable token. Job `build` has a read-only token and no secrets; in a fresh
-`docker.io/artixlinux/artixlinux:base-devel` container it:
+`.github/workflows/repo.yml` runs on every push to `master` (except pushes that touch only top-level
+`*.md` files or `docs/`), weekly (Monday 04:17 UTC) and by hand (Actions tab, "Run workflow", or
+`gh workflow run repo`; its `full` input, on by default, rebuilds everything, off builds only what
+changed: `gh workflow run repo -f full=false`).
 
-1. builds every package with `build.sh` as a non-root build user, with
+A push builds only what changed. The release notes record the commit the published repo was built
+from ("built from <sha>"); `ci-changed.sh` diffs that commit against the pushed one and returns
+either "full" or the changed `pkgs/<dir>/`s. A change to `build.sh`, `container-build.sh`,
+`mirror-cachyos.sh`, `ci-changed.sh`, `zpt-artix.asc`, `keys/` or `repo.yml`, a removed
+`pkgs/<dir>`, or no readable base commit means a full rebuild. Every other package, the mirrored
+CachyOS ones included, stays as published. A changed `xlibre-xserver-homestead` also rebuilds
+`xlibre-input-libinput-homestead`, after it, since that one builds against the server's SDK (the
+pair list is `BUILDDEPS` in `ci-changed.sh`); the other dependencies between this repo's packages
+are runtime only, so the published packages serve. The weekly run and a manual run with `full`
+rebuild every package. If a push run fails, the release keeps its old commit, so the next push also
+rebuilds what the failed one changed.
+
+A newer run of the same kind (push, schedule, manual) cancels an older run's `build` job; job `sign`
+is never cancelled once started. Package builds (third-party code, run as a build user with
+passwordless sudo) never share a machine with the signing key or a write-capable token: job `build`
+has a read-only token and no secrets; in a fresh `docker.io/artixlinux/artixlinux:base-devel`
+container it:
+
+1. plans the run with `ci-changed.sh` (full, incremental, or nothing to build: then the run ends);
+2. full runs: runs `mirror-cachyos.sh` before the build, so a missing or badly signed CachyOS package
+   fails the run in a minute (it fails unless every CachyOS signature verifies), then deletes
+   CachyOS's `.sig` files. Incremental runs: downloads the published `zpt-artix.db`, verifies its
+   signature against `zpt-artix.asc`, and adds the release as the pacman repo `[zpt-artix-release]`,
+   after the local `[zpt-artix]` (`repo/`), so a build installs unchanged zpt-artix packages it needs
+   (`xlibre-xserver-devel`, `homestead-theme`) from the release, while a package built in this run
+   wins;
+3. builds the planned packages with `build.sh` as a non-root build user, with
    `MAKEPKG_EXTRA="-s --noconfirm -c"` (build deps come from the Artix repos; `-c` deletes each
    package's `src/` and `pkg/` after it builds, to stay within the runner's disk). No build order is
    needed: `build.sh` skips the dep check for `*-openrc` and `zpt-artix-*`, `scx-tools` adds
    `scx-scheds` only at package time, and `build.sh` retries `xlibre-input-libinput-homestead`
    against `repo/` (added to the container's `pacman.conf` as the local `[zpt-artix]` repo) after
-   `xlibre-xserver-homestead` has built, and `obmenu-generator` after `perl-linux-desktopfiles`;
-2. runs `mirror-cachyos.sh` (it fails the run unless every CachyOS signature verifies), then deletes
-   CachyOS's `.sig` files;
-3. runs `namcap` on every package: report only, in the run's summary page (namcap's errors include
-   false positives, so they don't fail the run), then uploads the package files as the workflow
-   artifact `packages` (kept one day).
+   `xlibre-xserver-homestead` has built, and `obmenu-generator` after `perl-linux-desktopfiles`.
+   Incremental runs build a dependent pair in two `build.sh` calls, the dependency first;
+4. runs `namcap` on every package it built: report only, in the run's summary page (namcap's errors
+   include false positives, so they don't fail the run), then uploads those package files as the
+   workflow artifact `packages` (kept one day).
 
 Job `sign` runs after it on a fresh runner, in a `docker.io/artixlinux/artixlinux:base` container
 that installs only `gnupg`, `pacman` (`repo-add`) and `github-cli` and never runs build code. It is
 the only job with the signing secrets and the `contents: write` token. It downloads `packages`, then:
 
-4. signs every package and the db with the zpt-artix key (private key in the `GPG_PRIVATE_KEY`
-   secret, its passphrase in `GPG_PASSPHRASE`); `repo-add --verify` checks every package signature;
-5. only if all of that passed: updates the rolling release [`repo`](https://github.com/ztancrell/zpt-artix/releases/tag/repo)
+5. incremental runs: downloads every published package that `packages` has no package of the same
+   name for, with its `.sig`, straight from the release;
+6. signs the new packages with the zpt-artix key (private key in the `GPG_PRIVATE_KEY` secret, its
+   passphrase in `GPG_PASSPHRASE`), verifies each kept package's `.sig` against that key, and
+   rebuilds and signs the db from all of them;
+7. only if all of that passed: updates the rolling release [`repo`](https://github.com/ztancrell/zpt-artix/releases/tag/repo)
    in place, so it always mirrors the current repo and is never missing: new packages and `.sig` files
-   first, then `zpt-artix.db`/`.files` (+ `.sig`), then it deletes assets no longer in the repo.
+   first (kept ones are already there and are not uploaded again), then `zpt-artix.db`/`.files`
+   (+ `.sig`), then it deletes assets no longer in the repo, then sets the notes to the run's commit.
    Scheduled runs stop before this step: they never publish.
+
+Superseded (2026-12-04): every push rebuilt all packages (about 45 minutes) and ran
+`mirror-cachyos.sh` after the build, and one workflow-level concurrency group queued runs without
+cancelling them. The current flow is above, in `.github/workflows/repo.yml` and `ci-changed.sh`.
 
 `.github/workflows/nightly.yml` runs daily (11:43 UTC) and by hand (`gh workflow run nightly`). It
 rebuilds only `firefox-nightly-bin`, so plain `sudo pacman -Syu` gets Mozilla's current Nightly. It
@@ -482,8 +516,9 @@ already has that package; else it builds it with `build.sh` and uploads it as `p
 (skipped when there is no new Nightly) downloads it and the published `zpt-artix.db`/`.files`,
 signs the package and db as above (`repo-add --verify` checks the published db's signature first),
 and on `master` uploads the package, then the db, then deletes the old `firefox-nightly-bin`
-assets. It shares `repo.yml`'s concurrency group, so the two never write the release at once; a
-run that starts while another waits cancels the waiting one.
+assets. It shares the concurrency group `repo` with `repo.yml`'s job `sign`, so the two never write
+the release at once; a run or `sign` job that starts while another waits cancels the waiting one
+(a cancelled push run's changes are rebuilt by the next push, as the release keeps its old commit).
 
 Superseded (2026-11-26): both workflows used to build, sign and publish in one job and one
 container, so a package build could reach the signing key and the release token. The current
