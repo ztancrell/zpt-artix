@@ -97,6 +97,8 @@ jobs:
           # homestead-theme) from the published release, after repo/: a fresh build of this run wins. A repo's db
           # is fetched as <repo name>.db, so the release's zpt-artix.db is renamed into a local dir, listed first;
           # pacman falls back to the next Server for the packages. Signatures are checked against the zpt-artix key.
+          # The container ships no pacman keyring: --lsign-key needs the local master key that --init creates.
+          pacman-key --init
           pacman-key --add zpt-artix.asc && pacman-key --lsign-key "$KEY"
           rel=https://github.com/$GITHUB_REPOSITORY/releases/download/repo
           mkdir -p /srv/zpt-artix-release
