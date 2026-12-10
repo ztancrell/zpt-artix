@@ -1,14 +1,15 @@
 # The Homestead look as system defaults, from homestead's theme/ (the owner's ~/.config made machine-neutral).
 # Files in ~/.config override these. /usr/share/icons/default belongs to Artix's default-cursors, so the
 # cursor is set by XCURSOR_THEME in /etc/xdg/openbox/environment and by the GTK settings instead.
-# Also: a dunst drop-in in /etc/dunst/dunstrc.d (dunst reads /etc/dunst, not /etc/xdg, when XDG_CONFIG_DIRS
+# Also: a fontconfig alias in /etc/fonts/conf.d that makes Atkinson Hyperlegible the sans-serif and AtkynsonMono
+# Nerd Font Mono the monospace font (every config asks for the generic Sans), a dunst drop-in in /etc/dunst/dunstrc.d (dunst reads /etc/dunst, not /etc/xdg, when XDG_CONFIG_DIRS
 # is unset), /etc/xdg/kdeglobals and the Homestead colour scheme for KDE apps.
 # Licence: the GTK/Openbox theme and configs are the owner's; KDE-classic's source and licence are unknown;
 # six of the eight sounds are sound-theme-freedesktop's files (see its CREDITS), desktop-login.oga and
 # device-added.oga are of unknown origin.
 pkgname=homestead-theme
-_commit=8892319c829d815d8a183967fb24a7c81f62b730
-pkgver=r70.g8892319
+_commit=649a7f1d139904e1abcf969caf2a8f08a6138169
+pkgver=r71.g649a7f1
 pkgrel=1
 pkgdesc="Homestead desktop theme and default Openbox, tint2, kitty, obmenu-generator, GTK, dunst and KDE settings"
 arch=('any')
@@ -19,9 +20,10 @@ license=('LicenseRef-unknown')
 # mpv-mpris (pulls mpv; W-m opens mpv, and the plugin lets playerctl control it), brightnessctl and
 # libnotify (notify-send, for homestead-osd and homestead-shot), scrot, xclip and xdg-user-dirs (homestead-shot,
 # the screenshot keys), libxml2 (xmllint; homestead-keys, the W-F12 keybind cheat sheet, which opens in
-# kitty from zpt-artix-desktop): rc.xml key bindings; the rest of what autostart and rc.xml run
+# kitty from zpt-artix-desktop): rc.xml key bindings; otf-atkinson-hyperlegible and
+# otf-atkinsonhyperlegiblemono-nerd: the fontconfig alias and the kitty config; the rest of what autostart and rc.xml run
 # comes with zpt-artix-desktop.
-depends=('dex' 'papirus-icon-theme' 'ttf-dejavu' 'xcursor-neutral' 'xed' 'playerctl' 'mpv-mpris' 'brightnessctl' 'scrot' 'xclip' 'xdg-user-dirs'
+depends=('dex' 'papirus-icon-theme' 'otf-atkinson-hyperlegible' 'otf-atkinsonhyperlegiblemono-nerd' 'xcursor-neutral' 'xed' 'playerctl' 'mpv-mpris' 'brightnessctl' 'scrot' 'xclip' 'xdg-user-dirs'
          'libnotify' 'libxml2')
 optdepends=('zenity: calendar on a click on the tint2 clock'
             'geany: editor for the menu entries that edit the obmenu-generator config')
@@ -51,5 +53,8 @@ package() {
   cp -r openbox tint2 kitty obmenu-generator fastfetch "$pkgdir"/etc/xdg/
   install -Dm644 dunst/50-homestead.conf "$pkgdir"/etc/dunst/dunstrc.d/50-homestead.conf
   install -Dm644 kde/kdeglobals "$pkgdir"/etc/xdg/kdeglobals
+  install -Dm644 fontconfig/60-homestead-fonts.conf "$pkgdir"/usr/share/fontconfig/conf.default/60-homestead-fonts.conf
+  install -d "$pkgdir"/etc/fonts/conf.d
+  ln -s /usr/share/fontconfig/conf.default/60-homestead-fonts.conf "$pkgdir"/etc/fonts/conf.d/
   install -Dm644 kde/Homestead.colors "$pkgdir"/usr/share/color-schemes/Homestead.colors
 }

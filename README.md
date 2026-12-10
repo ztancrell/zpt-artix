@@ -189,7 +189,11 @@ on 2026-11-23). See `DESIGN.md` for the idea and decisions.
       icons and Sans Serif 11, and the `Homestead` scheme in `/usr/share/color-schemes` (KDE apps read
       the colours from kdeglobals itself, so they are repeated there). An Artix ISO install copies a
       `~/.config/kdeglobals` (Artix-dark) from `/etc/skel` that overrides it; move it away to get
-      Homestead's. Depends on dex, papirus-icon-theme, ttf-dejavu, xcursor-neutral, and
+      Homestead's. Fonts: `/etc/fonts/conf.d/60-homestead-fonts.conf` (from
+      `/usr/share/fontconfig/conf.default`) makes Atkinson Hyperlegible the sans-serif font, so every
+      config's generic Sans / Sans Serif resolves to it, and AtkynsonMono Nerd Font Mono (Atkinson
+      Hyperlegible Mono, Nerd Font build) the monospace and kitty font. Depends on dex, papirus-icon-theme,
+      otf-atkinson-hyperlegible, otf-atkinsonhyperlegiblemono-nerd, xcursor-neutral, and
       xed, playerctl and mpv-mpris, which pulls mpv (key bindings), brightnessctl and libnotify
       (homestead-osd), and libxml2 (homestead-keys, the W-F12 key cheat sheet); zenity (tint2 clock)
       and geany (menu's config editor) are optional. The `firefox-nightly` key binding has no Artix package (Superseded: `firefox-nightly-bin`
@@ -281,7 +285,7 @@ on 2026-11-23). See `DESIGN.md` for the idea and decisions.
     `pipewire-openrc`/`pipewire-pulse-openrc`/`wireplumber-openrc`, pavucontrol, pasystray,
     alsa-utils (amixer, for the volume keys),
     `networkmanager-openrc`, network-manager-applet, nss-mdns, `bluez-openrc`, blueman, kitty,
-    fonts (with ttf-dejavu, the kitty config's DejaVu Sans Mono), the xcursor-neutral cursor theme,
+    fonts (fallbacks such as ttf-dejavu; homestead-theme brings the Atkinson Hyperlegible fonts), the xcursor-neutral cursor theme,
     `homestead-theme` and `homestead-wallpapers`, upower and `power-profiles-daemon-openrc`. No GPU
     drivers or microcode (per machine).
   - Apps in no Artix repo that need Electron 43 (Artix's newest is electron42), so they ship as
