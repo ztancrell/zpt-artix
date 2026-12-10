@@ -145,7 +145,8 @@ on 2026-11-23). See `DESIGN.md` for the idea and decisions.
     `wallpapers/` (pinned to a commit like the X stack). Homestead is the default look for every
     user; a user's own files in `~/.config` override it:
     - `homestead-theme`: the Homestead GTK 3/4 and Openbox theme (`/usr/share/themes/Homestead`),
-      the `Homestead` icon theme (Papirus-Dark) and `Homestead-Cursor` (the `KDE-classic` cursors, then
+      the `Homestead` icon theme (its own tray, device and mime icons, then CommSol, then
+      Breeze; Superseded: it inherited Papirus-Dark) and `Homestead-Cursor` (the `KDE-classic` cursors, then
       Neutral), all in `/usr/share/icons`; GTK settings in `/etc/gtk-3.0` and `/etc/gtk-4.0`; and the
       defaults in `/etc/xdg`: `openbox/` (rc.xml, menu.xml, autostart, environment), `tint2/tint2rc`,
       `kitty/` (kitty.conf, homestead.conf), `obmenu-generator/` (config.pl, schema.pl) and
@@ -192,7 +193,7 @@ on 2026-11-23). See `DESIGN.md` for the idea and decisions.
       Homestead's. Fonts: `/etc/fonts/conf.d/60-homestead-fonts.conf` (from
       `/usr/share/fontconfig/conf.default`) makes Atkinson Hyperlegible the sans-serif font, so every
       config's generic Sans / Sans Serif resolves to it, and AtkynsonMono Nerd Font Mono (Atkinson
-      Hyperlegible Mono, Nerd Font build) the monospace and kitty font. Depends on dex, papirus-icon-theme,
+      Hyperlegible Mono, Nerd Font build) the monospace and kitty font. Depends on dex, breeze-icons (Superseded: papirus-icon-theme),
       otf-atkinson-hyperlegible, otf-atkinsonhyperlegiblemono-nerd, xcursor-neutral, and
       xed, playerctl and mpv-mpris, which pulls mpv (key bindings), brightnessctl and libnotify
       (homestead-osd), and libxml2 (homestead-keys, the W-F12 key cheat sheet); zenity (tint2 clock)
