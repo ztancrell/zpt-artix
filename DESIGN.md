@@ -63,6 +63,9 @@ Checked in the Artix base-devel container, 2026-11-19 (built in `zpt-artix`):
     `obsidian-bin` 1.15.1 (AUR obsidian-bin, which pins 1.8.10, bumped to Arch's 1.15.1 tarball and
     checksum) and `heroic-games-launcher-bin` (AUR 2.22.4-1) and in
     `zpt-artix-apps` (see Decided, 2026-11-19).
+- otf-atkinson-hyperlegible (homestead-theme's sans-serif font) is in Arch's extra only, not in
+  Artix's repos (2026-12-10: CI failed with "target not found"). Packaged in zpt-artix from Arch's
+  `atkinson-hyperlegible-font`, OTF package only.
 - `steam` is in lib32, which the base-devel image's `pacman.conf` does not enable
   (system, world, galaxy only).
 - `ly-openrc` 20240824-2 ships `/etc/init.d/ly` (service `ly`, runs `/usr/bin/ly-dm`, which
