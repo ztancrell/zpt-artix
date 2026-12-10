@@ -8,22 +8,23 @@
 # six of the eight sounds are sound-theme-freedesktop's files (see its CREDITS), desktop-login.oga and
 # device-added.oga are of unknown origin.
 pkgname=homestead-theme
-_commit=649a7f1d139904e1abcf969caf2a8f08a6138169
-pkgver=r71.g649a7f1
+_commit=e220e0cf7e9ccf7ad8e3442cb936a34e60d93c59
+pkgver=r74.ge220e0c
 pkgrel=1
 pkgdesc="Homestead desktop theme and default Openbox, tint2, kitty, obmenu-generator, GTK, dunst and KDE settings"
 arch=('any')
 url="https://github.com/ztancrell/homestead"
 license=('LicenseRef-unknown')
-# dex: the autostart runs the XDG autostart entries (tray applets) with it. papirus-icon-theme: the
-# Homestead icon theme inherits Papirus-Dark. xed, playerctl (media keys),
+# dex: the autostart runs the XDG autostart entries (tray applets) with it. breeze-icons: the
+# Homestead icon theme inherits CommSol, then breeze, so Breeze fills every icon Homestead and CommSol
+# lack (Superseded: papirus-icon-theme, while it inherited Papirus-Dark). xed, playerctl (media keys),
 # mpv-mpris (pulls mpv; W-m opens mpv, and the plugin lets playerctl control it), brightnessctl and
 # libnotify (notify-send, for homestead-osd and homestead-shot), scrot, xclip and xdg-user-dirs (homestead-shot,
 # the screenshot keys), libxml2 (xmllint; homestead-keys, the W-F12 keybind cheat sheet, which opens in
 # kitty from zpt-artix-desktop): rc.xml key bindings; otf-atkinson-hyperlegible and
 # otf-atkinsonhyperlegiblemono-nerd: the fontconfig alias and the kitty config; the rest of what autostart and rc.xml run
 # comes with zpt-artix-desktop.
-depends=('dex' 'papirus-icon-theme' 'otf-atkinson-hyperlegible' 'otf-atkinsonhyperlegiblemono-nerd' 'xcursor-neutral' 'xed' 'playerctl' 'mpv-mpris' 'brightnessctl' 'scrot' 'xclip' 'xdg-user-dirs'
+depends=('dex' 'breeze-icons' 'otf-atkinson-hyperlegible' 'otf-atkinsonhyperlegiblemono-nerd' 'xcursor-neutral' 'xed' 'playerctl' 'mpv-mpris' 'brightnessctl' 'scrot' 'xclip' 'xdg-user-dirs'
          'libnotify' 'libxml2')
 optdepends=('zenity: calendar on a click on the tint2 clock'
             'geany: editor for the menu entries that edit the obmenu-generator config')
