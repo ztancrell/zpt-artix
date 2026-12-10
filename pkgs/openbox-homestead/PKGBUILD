@@ -1,8 +1,8 @@
 # Based on Arch's openbox PKGBUILD; built from homestead's fork (openbox-patchwork), --enable-debug as homestead builds it.
 # /etc/xdg/openbox (rc.xml, menu.xml, autostart, environment) comes from homestead-theme instead.
 pkgname=openbox-homestead
-_commit=54dc407bab53f430d0d42a619b69d1c7859ac7d9
-pkgver=3.6.0.r7673.g54dc407
+_commit=9069eb14763c7322d793e6bec224da2a14d32000
+pkgver=3.6.0.r7681.g9069eb1
 pkgrel=1
 pkgdesc="Openbox window manager (homestead fork, openbox-patchwork)"
 arch=('x86_64')
@@ -25,6 +25,9 @@ pkgver() {
 
 prepare() {
   cd openbox
+  # The man pages' .1.in are committed, but a checkout can leave their .1.sgml newer, and make
+  # would then regenerate them with docbook-to-man, which Arch does not package.
+  touch doc/*.1.in
   ./bootstrap
 }
 
