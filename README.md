@@ -272,6 +272,8 @@ on 2026-11-23). See `DESIGN.md` for the idea and decisions.
     - `perl-linux-desktopfiles` 0.26 (AUR), needed by `obmenu-generator`.
     - `xcursor-neutral` 1.13a (AUR): source from the mirror its PKGBUILD names, same sha256
       (distribute.kde.org no longer serves it).
+    - `otf-atkinson-hyperlegible` 1.006 (Arch `atkinson-hyperlegible-font`), needed by
+      `homestead-theme`: only the OTF package; the `ttf-atkinson-hyperlegible` split is dropped.
   - `zpt-artix-desktop`: meta-package for the whole desktop; its one file,
     `/etc/xdg/mimeapps.list`, makes `thunar.desktop` the default for `inode/directory`, so
     `xdg-open` on a folder (the Openbox menu's File Manager) opens Thunar: under Openbox there is no
