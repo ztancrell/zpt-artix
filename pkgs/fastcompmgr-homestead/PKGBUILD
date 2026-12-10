@@ -1,7 +1,7 @@
 # Based on the AUR fastcompmgr PKGBUILD; built from homestead's fork.
 pkgname=fastcompmgr-homestead
-_commit=d94ceca4f12ee00825502cf84043171f6f024617
-pkgver=r170.gd94ceca
+_commit=68d68cb79cf9991bf4558c87702d533c2957a7f5
+pkgver=r178.g68d68cb
 pkgrel=1
 pkgdesc="Compton-based X11 compositor focused on performance (homestead fork)"
 arch=('x86_64')
