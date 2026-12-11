@@ -4,12 +4,13 @@
 # Also: a fontconfig alias in /etc/fonts/conf.d that makes Atkinson Hyperlegible the sans-serif and AtkynsonMono
 # Nerd Font Mono the monospace font (every config asks for the generic Sans), a dunst drop-in in /etc/dunst/dunstrc.d (dunst reads /etc/dunst, not /etc/xdg, when XDG_CONFIG_DIRS
 # is unset), /etc/xdg/kdeglobals and the Homestead colour scheme for KDE apps.
+# A pacman hook (homestead-ly-pam) puts the oo7-wait-sock line back in /etc/pam.d/ly after ly upgrades overwrite it.
 # Licence: the GTK/Openbox theme and configs are the owner's; KDE-classic's source and licence are unknown;
 # six of the eight sounds are sound-theme-freedesktop's files (see its CREDITS), desktop-login.oga and
 # device-added.oga are of unknown origin.
 pkgname=homestead-theme
-_commit=6240f459e7a7f1f43982a72a0a6ab1c6ab1ef488
-pkgver=r78.g6240f45
+_commit=ed5b601372edb9c45b8586fdf675ef78e9e69faf
+pkgver=r79.ged5b601
 pkgrel=1
 pkgdesc="Homestead desktop theme and default Openbox, tint2, kitty, obmenu-generator, GTK, dunst and KDE settings"
 arch=('any')
@@ -49,6 +50,7 @@ package() {
   cp -r themes/Homestead "$pkgdir"/usr/share/themes/
   cp -r icons/{Homestead,Homestead-Cursor,KDE-classic} "$pkgdir"/usr/share/icons/
   cp -r sounds scripts "$pkgdir"/usr/share/homestead/
+  install -Dm644 pacman/homestead-ly-pam.hook "$pkgdir"/usr/share/libalpm/hooks/homestead-ly-pam.hook
   install -Dm644 gtk-3.0/settings.ini "$pkgdir"/etc/gtk-3.0/settings.ini
   install -Dm644 gtk-4.0/settings.ini "$pkgdir"/etc/gtk-4.0/settings.ini
   cp -r openbox tint2 kitty obmenu-generator fastfetch "$pkgdir"/etc/xdg/
