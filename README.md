@@ -171,7 +171,7 @@ on 2026-11-23). See `DESIGN.md` for the idea and decisions.
       and `menu.xml` replace the system ones, but `~/.config/openbox/autostart` runs after the system
       autostart, not instead of it; the autostart starts tint2 with `$HOMESTEAD_TINT2RC` if set, else
       `/etc/xdg/tint2/tint2rc`, starts `xss-lock --transfer-sleep-lock -- /usr/share/homestead/scripts/lock.sh`
-      (the screen locks with i3lock before every suspend, on `loginctl lock-session` and when the X
+      (the screen locks with i3lock, drawn as a fake terminal login, before every suspend, on `loginctl lock-session` and when the X
       screensaver starts, after 10 idle minutes by X's default; W-l and the screensaver key run the same
       script, which pauses dunst while locked so notifications don't draw over the lock), and on
       first login copies `/etc/xdg/obmenu-generator` to `~/.config/obmenu-generator` (obmenu-generator
@@ -270,6 +270,8 @@ on 2026-11-23). See `DESIGN.md` for the idea and decisions.
     - `dex` 0.10.1 (Arch).
     - `obmenu-generator` 0.93 (AUR); its `openbox` dependency is met by `openbox-homestead`. Without
       `/etc/xdg/obmenu-generator/schema.pl`, which comes from `homestead-theme`.
+    - `i3lock-color` 2.13.c.5 (AUR); provides and replaces `i3lock`. homestead's `lock.sh` uses its
+      text options to draw the lock screen as a fake terminal login.
     - `perl-linux-desktopfiles` 0.26 (AUR), needed by `obmenu-generator`.
     - `xcursor-neutral` 1.13a (AUR): source from the mirror its PKGBUILD names, same sha256
       (distribute.kde.org no longer serves it).
@@ -284,7 +286,7 @@ on 2026-11-23). See `DESIGN.md` for the idea and decisions.
     xinit/xrandr/xset/xkill, xclip, xdotool, wmctrl, `ly` + `ly-openrc`, session tools (obmenu-generator,
     dex, dunst, feh,
     polkit-gnome, lxappearance-obconf, xdg-user-dirs-gtk, xdg-desktop-portal-gtk, slock, xss-lock and
-    i3lock (the autostart's screen lock), redshift, scrot (the screenshot keys)), Thunar with its plugins, tumbler, gvfs and archivers, PipeWire with
+    i3lock-color (the autostart's screen lock, a fake terminal login), redshift, scrot (the screenshot keys)), Thunar with its plugins, tumbler, gvfs and archivers, PipeWire with
     `pipewire-openrc`/`pipewire-pulse-openrc`/`wireplumber-openrc`, pavucontrol, pasystray,
     alsa-utils (amixer, for the volume keys),
     `networkmanager-openrc`, network-manager-applet, nss-mdns, `bluez-openrc`, blueman, kitty,
