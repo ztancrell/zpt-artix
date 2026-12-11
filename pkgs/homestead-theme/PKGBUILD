@@ -8,8 +8,8 @@
 # six of the eight sounds are sound-theme-freedesktop's files (see its CREDITS), desktop-login.oga and
 # device-added.oga are of unknown origin.
 pkgname=homestead-theme
-_commit=294528d61291bac0329d98b5c40a4fa2786ceff5
-pkgver=r77.g294528d
+_commit=6240f459e7a7f1f43982a72a0a6ab1c6ab1ef488
+pkgver=r78.g6240f45
 pkgrel=1
 pkgdesc="Homestead desktop theme and default Openbox, tint2, kitty, obmenu-generator, GTK, dunst and KDE settings"
 arch=('any')
