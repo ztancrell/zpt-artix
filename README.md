@@ -277,11 +277,14 @@ on 2026-11-23). See `DESIGN.md` for the idea and decisions.
       (distribute.kde.org no longer serves it).
     - `otf-atkinson-hyperlegible` 1.006 (Arch `atkinson-hyperlegible-font`), needed by
       `homestead-theme`: only the OTF package; the `ttf-atkinson-hyperlegible` split is dropped.
-  - `zpt-artix-desktop`: meta-package for the whole desktop; its one file,
-    `/etc/xdg/mimeapps.list`, makes `thunar.desktop` the default for `inode/directory`, so
+  - `zpt-artix-desktop`: meta-package for the whole desktop. Its file
+    `/etc/xdg/mimeapps.list` makes `thunar.desktop` the default for `inode/directory`, so
     `xdg-open` on a folder (the Openbox menu's File Manager) opens Thunar: under Openbox there is no
     `XDG_CURRENT_DESKTOP`, and xdg-mime would otherwise take the first handler in `mimeinfo.cache`,
     `kitty-open.desktop`. An `inode/directory` line in `~/.config/mimeapps.list` still overrides it.
+    Its file `/etc/user/init.d/oo7` is an OpenRC user service for `oo7-daemon`, the Secret Service
+    (the `oo7` package ships only systemd units); enable it per user with
+    `rc-update --user add oo7 default`.
     It depends on the homestead X stack,
     xinit/xrandr/xset/xkill, xclip, xdotool, wmctrl, `ly` + `ly-openrc`, session tools (obmenu-generator,
     dex, dunst, feh,

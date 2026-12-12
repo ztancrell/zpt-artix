@@ -1,9 +1,10 @@
 # /etc/xdg/mimeapps.list: folders open in Thunar. Without it, xdg-open (no XDG_CURRENT_DESKTOP under
 # Openbox) takes the first inode/directory handler in mimeinfo.cache, kitty-open.desktop.
+# /etc/user/init.d/oo7: OpenRC user service for oo7-daemon (Secret Service); oo7 ships only systemd units.
 # wmctrl, obmenu-generator, dex, i3lock-color, xcursor-neutral, homestead-theme and homestead-wallpapers are in no Artix repo; they come from this repo.
 pkgname=zpt-artix-desktop
 pkgver=1
-pkgrel=9
+pkgrel=10
 pkgdesc="zpt-artix desktop: the homestead X11 stack, ly login, session tools, Thunar, PipeWire, NetworkManager, Bluetooth"
 arch=('any')
 url="https://github.com/ztancrell/zpt-artix"
@@ -20,10 +21,13 @@ depends=('xlibre-xserver-homestead' 'xlibre-input-libinput-homestead'
          'pipewire-openrc' 'pipewire-pulse-openrc' 'wireplumber-openrc' 'pavucontrol' 'pasystray' 'alsa-utils'
          'networkmanager-openrc' 'network-manager-applet' 'nss-mdns' 'bluez-openrc' 'blueman'
          'kitty' 'ttf-dejavu' 'awesome-terminal-fonts' 'cantarell-fonts' 'wqy-zenhei' 'xcursor-neutral' 'homestead-theme' 'homestead-wallpapers' 'upower'
-         'power-profiles-daemon-openrc')
+         'power-profiles-daemon-openrc' 'oo7')
 backup=('etc/xdg/mimeapps.list')
+source=(oo7.initd)
+sha256sums=('1bd758d301366102e52a709fcb2a9f4b69d9edb30a037d2a1d881ff068edb48a')
 
 package() {
   install -d "$pkgdir"/etc/xdg
   printf '[Default Applications]\ninode/directory=thunar.desktop\n' > "$pkgdir"/etc/xdg/mimeapps.list
+  install -Dm755 oo7.initd "$pkgdir"/etc/user/init.d/oo7
 }

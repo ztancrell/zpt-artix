@@ -1,0 +1,14 @@
+#!/usr/bin/openrc-run
+
+# OpenRC user service for oo7-daemon (the Secret Service); oo7 ships only systemd units. Not in any
+# runlevel by default: rc-update --user add oo7 default
+description="Secret Service (oo7)"
+
+export DBUS_SESSION_BUS_ADDRESS="unix:path=${XDG_RUNTIME_DIR}/bus"
+
+supervisor=supervise-daemon
+command="/usr/lib/oo7-daemon"
+
+depend() {
+	need dbus
+}
