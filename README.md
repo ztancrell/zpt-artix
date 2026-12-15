@@ -691,3 +691,8 @@ scripts pass `sh -n`; the steps below are untested.
      support in brcmfmac, which is in upstream's wireless patches, not in Artix's kernel.
    - systemd sandboxing in upstream's units (`ProtectSystem=strict` and the like) has no OpenRC
      equivalent and is not carried.
+
+## License
+
+GPL-3.0; see [LICENSE](LICENSE). It covers my own scripts and PKGBUILDs. The packaged third-party software,
+themes and wallpapers keep their own licences.
