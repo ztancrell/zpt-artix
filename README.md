@@ -293,7 +293,7 @@ on 2026-11-23). See `DESIGN.md` for the idea and decisions.
     `pipewire-openrc`/`pipewire-pulse-openrc`/`wireplumber-openrc`, pavucontrol, pasystray,
     alsa-utils (amixer, for the volume keys),
     `networkmanager-openrc`, network-manager-applet, nss-mdns, `bluez-openrc`, blueman, kitty,
-    fonts (fallbacks such as ttf-dejavu; homestead-theme brings the Atkinson Hyperlegible fonts), the xcursor-neutral cursor theme,
+    fonts (fallbacks such as ttf-dejavu, noto-fonts-emoji for emoji in the panel and other apps; homestead-theme brings the Atkinson Hyperlegible fonts), the xcursor-neutral cursor theme,
     `homestead-theme` and `homestead-wallpapers`, upower and `power-profiles-daemon-openrc`. No GPU
     drivers or microcode (per machine).
   - Apps in no Artix repo that need Electron 43 (Artix's newest is electron42), so they ship as
