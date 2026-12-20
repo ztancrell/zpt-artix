@@ -170,10 +170,12 @@ on 2026-11-23). See `DESIGN.md` for the idea and decisions.
       `/etc/xdg/openbox/environment` (with `XCURSOR_SIZE` 24 unless already set) and the GTK settings. Override rules: `~/.config/openbox/rc.xml`
       and `menu.xml` replace the system ones, but `~/.config/openbox/autostart` runs after the system
       autostart, not instead of it; the autostart starts tint2 with `$HOMESTEAD_TINT2RC` if set, else
-      `/etc/xdg/tint2/tint2rc`, starts `xss-lock --transfer-sleep-lock -- /usr/share/homestead/scripts/lock.sh`
-      (the screen locks with i3lock, drawn as a fake terminal login, before every suspend, on `loginctl lock-session` and when the X
-      screensaver starts, after 10 idle minutes by X's default; W-l and the screensaver key run the same
-      script, which pauses dunst while locked so notifications don't draw over the lock), and on
+      `/etc/xdg/tint2/tint2rc`. Nothing locks the screen automatically: the X screensaver only blanks it
+      (after 10 idle minutes, monitors off a minute later); W-l and the screensaver key run
+      `/usr/share/homestead/scripts/lock.sh` (i3lock, drawn as a fake terminal login), which pauses dunst
+      while locked so notifications don't draw over the lock. Superseded since homestead-theme r91: the
+      autostart also locked the screen before suspend, on `loginctl lock-session` and on idle.
+      On
       first login copies `/etc/xdg/obmenu-generator` to `~/.config/obmenu-generator` (obmenu-generator
       reads only that and would otherwise write xterm defaults); `~/.config/gtk-3.0/settings.ini` (Plasma
       writes one) overrides the GTK settings. After tint2 the autostart runs `dex -a -e Openbox`, which
@@ -288,8 +290,8 @@ on 2026-11-23). See `DESIGN.md` for the idea and decisions.
     It depends on the homestead X stack,
     xinit/xrandr/xset/xkill, xclip, xdotool, wmctrl, `ly` + `ly-openrc`, session tools (obmenu-generator,
     dex, dunst, feh,
-    polkit-gnome, lxappearance-obconf, xdg-user-dirs-gtk, xdg-desktop-portal-gtk, slock, xss-lock and
-    i3lock-color (the autostart's screen lock, a fake terminal login), redshift, scrot (the screenshot keys)), Thunar with its plugins, tumbler, gvfs and archivers, PipeWire with
+    polkit-gnome, lxappearance-obconf, xdg-user-dirs-gtk, xdg-desktop-portal-gtk, slock and
+    i3lock-color (W-l's screen lock, a fake terminal login), redshift, scrot (the screenshot keys)), Thunar with its plugins, tumbler, gvfs and archivers, PipeWire with
     `pipewire-openrc`/`pipewire-pulse-openrc`/`wireplumber-openrc`, pavucontrol, pasystray,
     alsa-utils (amixer, for the volume keys),
     `networkmanager-openrc`, network-manager-applet, nss-mdns, `bluez-openrc`, blueman, kitty,
