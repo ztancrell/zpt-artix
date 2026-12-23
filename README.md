@@ -1,5 +1,7 @@
 # zpt-artix
 
+> *AI-assisted*: I direct, test and ship; AI helps with the work. [My other projects and their tags](https://github.com/ztancrell)
+
 My own Artix Linux (OpenRC) pacman repo: OpenRC scripts for services Artix has none for, and
 Artix rebuilds of packages from zpt-cachy (the owner's CachyOS repo; its GitHub repo was deleted
 on 2026-11-23). See `DESIGN.md` for the idea and decisions.
