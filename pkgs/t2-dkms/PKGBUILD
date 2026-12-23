@@ -1,8 +1,7 @@
 # T2 kernel modules from KaiT2en-Fedora as DKMS packages, split as upstream's
 # scripts/fedora/install-dkms-modules.sh registers them with DKMS (one package per dkms.conf).
 # Upstream's dkms.conf files are used unchanged; Artix's dkms pacman hook builds them on install, for
-# every installed kernel that has its headers (the 2019 Mac: Artix's linux + linux-headers; there are
-# no headers for linux-cachyos-eac in this repo or Artix, so the modules don't build for it).
+# every installed kernel that has its headers (the 2019 Mac: Artix's linux + linux-headers).
 # Not packaged: t2sep (upstream retired it, AUTOINSTALL="no"), linux-apfs-rw (third-party copy;
 # AUR linux-apfs-rw-dkms covers it).
 pkgbase=t2-dkms

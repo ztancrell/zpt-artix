@@ -1,8 +1,8 @@
 # Based on Arch's openbox PKGBUILD; built from homestead's fork (openbox-patchwork), --enable-debug as homestead builds it.
 # /etc/xdg/openbox (rc.xml, menu.xml, autostart, environment) comes from homestead-theme instead.
 pkgname=openbox-homestead
-_commit=c50fbad643ac6a15d69fc937be30ea79c76b5eb1
-pkgver=3.6.0.r7686.gc50fbad
+_commit=d2cefce2bceae43f60508b764217ead168710e82
+pkgver=3.6.0.r7687.gd2cefce
 pkgrel=1
 pkgdesc="Openbox window manager (homestead fork, openbox-patchwork)"
 arch=('x86_64')

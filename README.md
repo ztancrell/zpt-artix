@@ -47,24 +47,9 @@ on 2026-11-23). See `DESIGN.md` for the idea and decisions.
     times like the upstream unit's `Restart=on-failure`, needs `localmount`, starts after `sysctl`
     and `net`). Needs `bpftune`, which is AUR only (`bpftune-git` provides it). In no runlevel by
     default: `rc-update add bpftune default`.
-  - `systemd-boot-cachyos-signed-efi`: the CachyOS-signed systemd-boot EFI file
-    `/usr/lib/systemd/boot/efi/systemd-bootx64.efi.signed`, taken byte-identical from CachyOS's
-    `systemd-boot-cachyos-signed` 262.2_1-1 (package pinned by sha256, its signature checked against
-    CachyOS's packager key in `prepare()`), never rebuilt. Without that package's systemd dependency
-    and its pacman hook (which uses bootctl); `eac-tools` has an Artix hook in its place.
-  - `eac-tools`: `eac-setup` and `eac-status` for Easy Anti-Cheat Linux v2, from
-    [CachyOS-Settings](https://github.com/CachyOS/CachyOS-Settings) 1.4.4 (tag tarball, sha512
-    pinned), ported by `eac-artix.patch`: Limine only (with `limine-mkinitcpio-hook`; the
-    systemd-boot and rEFInd paths are removed), `loginctl` (elogind) instead of `systemctl`, the EFI
-    system partition found with findmnt/lsblk instead of `bootctl`, and it installs
-    `systemd-boot-cachyos-signed-efi`. Needs `limine-mkinitcpio-hook` (galaxy) and elogind.
-    `eac-sdboot.hook` runs `/usr/lib/eac-tools/eac-sdboot-update` after the signed EFI file is
-    installed or upgraded: it recopies it to `<ESP>/EFI/cachyos-eac/systemd-bootx64.efi`, only if
-    eac-setup already put a copy there.
-    Setup steps: [CachyOS wiki](https://wiki.cachyos.org/configuration/easy_anti_cheat/).
   - `zpt-artix-settings`: CachyOS's system tuning from
-    [CachyOS-Settings](https://github.com/CachyOS/CachyOS-Settings) 1.4.4 (same tag tarball and
-    sha512 pin as `eac-tools`), in place of CachyOS's `cachyos-settings` (conflicts with it). Needs
+    [CachyOS-Settings](https://github.com/CachyOS/CachyOS-Settings) 1.4.4 (tag tarball,
+    sha512 pinned), in place of CachyOS's `cachyos-settings` (conflicts with it). Needs
     `ananicy-cpp-openrc`, `cachyos-ananicy-rules`, `zramen-openrc`, elogind, iw, wireless-regdb and
     pciutils; optional: `lua-luv` (topmem), `power-profiles-daemon` (game-performance), hdparm
     (`69-hdparm.rules`).
@@ -85,15 +70,14 @@ on 2026-11-23). See `DESIGN.md` for the idea and decisions.
     - Dropped: everything under `/usr/lib/systemd`, NetworkManager's `dns=systemd-resolved` (breaks
       DNS on Artix), CachyOS branding and services (`cachyos.svg`, the GNOME login-screen override,
       debuginfod URLs, `paste-cachyos`, `cachyos-bugreport.sh`, `sbctl-batch-sign`), and
-      `eac-setup`/`eac-status` (in `eac-tools`).
+      `eac-setup`/`eac-status` (they set up CachyOS's EAC kernel, which this repo doesn't ship).
     - Inert on Artix, kept as-is: `85-iw-regulatory.rules` starts a systemd unit, and
       `iw-set-regdomain` reads the timezone with `timedatectl`, so the regulatory domain is not set
       automatically; `kerver`'s scheduler section reads journalctl and shows nothing.
     - Keep-list rule: `package()` installs only files on `_keep` and fails the build on any upstream
       file on neither `_keep` nor `_drop`, naming it. To bump: set `pkgver` to the new tag, run
       `updpkgsums`, build, and sort every file the build names onto `_keep` or `_drop` (port it if it
-      needs systemd). The build also fails if the `game-performance` port no longer applies. Bump
-      `eac-tools` to the same tag.
+      needs systemd). The build also fails if the `game-performance` port no longer applies.
   - `zpt-artix-gaming`: the useful settings of Artix's beta gaming ISO profiles
     ([iso-profiles](https://gitea.artixlinux.org/artix/iso-profiles) `wip` branch, commit
     `14c737deee84a4406dd7313fba263618dbdf1f37`, `gaming-plasma/` and `gaming-xfce/`), BSD-2-Clause.
@@ -122,7 +106,7 @@ on 2026-11-23). See `DESIGN.md` for the idea and decisions.
       `min_free_kbytes` 1 GB and the other vm and `kernel.sched_*` writes in the ISO's tmpfiles file
       (CachyOS's tuning leaves them at kernel defaults), its THP knobs (`zpt-artix-settings` ships
       CachyOS's `thp.conf`), its debugfs sched knobs (EEVDF slice tuning, no effect under scx), the
-      PulseAudio `daemon.conf` (PipeWire is used), `linux-zen` (the CachyOS EAC kernel is used), and
+      PulseAudio `daemon.conf` (PipeWire is used), `linux-zen` (install it from Artix's `[galaxy]`), and
       the demo games, desktop, lightdm, wallpaper and skel files.
   - The homestead X stack, from the owner's forks (each pinned to a commit, pkgver from git), moved
     from zpt-cachy and built with Artix's default generic x86-64 flags:
@@ -327,7 +311,6 @@ on 2026-11-23). See `DESIGN.md` for the idea and decisions.
       `t2touchbar-dkms`, `hid_t2magicmouse-dkms`, `t2_precision_trackpad-dkms`, `t2_trackpad_actuator-dkms`,
       `t2mfi_fastcharge-dkms`, `t2gmux-dkms`, `t2thunderbolt-dkms`, `t2smp-dkms`, `t2sbs-dkms`. Artix's
       dkms builds them on install for every kernel with headers: Artix's `linux` with `linux-headers`.
-      They don't build for `linux-cachyos-eac`: its headers are not mirrored here and are in no Artix repo.
     - `t2-support` (no compiling): `t2-dsp` (speaker DSP for PipeWire/WirePlumber), `t2bce_audio-alsa-ucm-conf`,
       `t2-services-common` (NCM link udev rule, NetworkManager config, and
       `/usr/lib/elogind/system-sleep/t2-services` in place of `t2-services-suspend.service`), `t2-power-tune`
@@ -385,27 +368,13 @@ on 2026-11-23). See `DESIGN.md` for the idea and decisions.
     (above). A tarball install left in place still wins, as `~/.local/bin/firefox-nightly` and
     `~/.local/share/applications/firefox-nightly.desktop` come before the package's: delete those two
     and the tarball's folder to use the package.
-- Mirrored, not built: `linux-cachyos-eac` (7.3.7-3) and `cachyos-eac-signing-key` (1-2) are
-  CachyOS's signed packages, copied into `repo/` unchanged with their `.sig` by `mirror-cachyos.sh`.
-  CI then deletes CachyOS's `.sig` and signs them with the zpt-artix key, like every other package.
-  The kernel and the systemd-boot file must keep CachyOS's Secure Boot signature, so they are never
-  rebuilt. Sources: kernel [linux-cachyos](https://github.com/CachyOS/linux-cachyos)
-  (`linux-cachyos-eac`, GPL-2.0), systemd-boot [systemd](https://github.com/systemd/systemd) 262.2
-  (LGPL-2.1+).
+- Superseded (2026-12-22): this repo also mirrored CachyOS's EAC kernel (`linux-cachyos-eac`) and shipped
+  `eac-tools` and the signed systemd-boot for it. Everything here is now built from `pkgs/`; see
+  `DESIGN.md`, "Decided".
 - `zpt-artix.asc`: this repo's public signing key (`zpt-artix repo`, ed25519, fingerprint
   `473D2CE689E0FE660D43FD715566DC3F8C6B2B75`). The private key exists only as the
   `GPG_PRIVATE_KEY` secret of the GitHub repo, its passphrase as `GPG_PASSPHRASE`; CI signs
   every package and the db with it.
-- `keys/cachyos.asc`: CachyOS's packager key (`CachyOS <admin@cachyos.org>`,
-  fingerprint `882DCFE48E2051D48E2562ABF3B607488DB35A47`), byte-identical to
-  `/usr/share/pacman/keyrings/cachyos.gpg` from CachyOS's `cachyos-keyring` 20240331-1. Only
-  `mirror-cachyos.sh` uses it; pacman never needs it to install from the published repo (CI re-signs
-  the mirrored packages with the zpt-artix key).
-- `mirror-cachyos.sh`: downloads the packages pinned in its `PKGS` line and their `.sig` from a
-  CachyOS mirror (x86_64 `cachyos` repo; `MIRROR` overrides it), verifies each signature with gpgv
-  against `keys/cachyos.asc` by full fingerprint, refuses on any failure (nothing is copied), then
-  copies the files unchanged into `repo/` and runs `repo-add`. No headers, NVIDIA, ZFS or r8125
-  packages (module signatures are enforced in the EAC boot).
 - `build.sh`: builds every package in `pkgs/` (or only the `pkgs/<dir>/` arguments) with `makepkg -f`
   (never installs anything), copies the results into `repo/` and indexes them with `repo-add` into
   `repo/zpt-artix.db.tar.zst`. `MAKEPKG_EXTRA` adds makepkg flags. Before makepkg it imports the package's `keys/pgp/*.asc` (the AUR
@@ -436,12 +405,6 @@ on 2026-11-23). See `DESIGN.md` for the idea and decisions.
 
 Needs podman. Don't run `build.sh` directly on a non-Artix host.
 
-New EAC kernel: look up the version CachyOS ships (`linux-cachyos-eac` in the `cachyos` repo, for
-example at `https://cdn77.cachyos.org/repo/x86_64/cachyos/`), put it in the `PKGS` line of
-`mirror-cachyos.sh`, run `./mirror-cachyos.sh` (needs curl, gpg and repo-add, on any host: it only
-copies files) and commit the changed line. `repo-add -R` deletes the old package file from `repo/`;
-delete its old `.sig` if it is left over.
-
 ## Test an OpenRC service
 
 On the Artix machine, with the package installed:
@@ -469,9 +432,8 @@ changed: `gh workflow run repo -f full=false`).
 A push builds only what changed. The release notes record the commit the published repo was built
 from ("built from <sha>"); `ci-changed.sh` diffs that commit against the pushed one and returns
 either "full" or the changed `pkgs/<dir>/`s. A change to `build.sh`, `container-build.sh`,
-`mirror-cachyos.sh`, `ci-changed.sh`, `zpt-artix.asc`, `keys/` or `repo.yml`, a removed
-`pkgs/<dir>`, or no readable base commit means a full rebuild. Every other package, the mirrored
-CachyOS ones included, stays as published. A changed `xlibre-xserver-homestead` also rebuilds
+`ci-changed.sh`, `zpt-artix.asc` or `repo.yml`, a removed `pkgs/<dir>`, or no readable base commit
+means a full rebuild. Otherwise every other package stays as published. A changed `xlibre-xserver-homestead` also rebuilds
 `xlibre-input-libinput-homestead`, after it, since that one builds against the server's SDK (the
 pair list is `BUILDDEPS` in `ci-changed.sh`); the other dependencies between this repo's packages
 are runtime only, so the published packages serve. The weekly run and a manual run with `full`
@@ -485,9 +447,7 @@ has a read-only token and no secrets; in a fresh `docker.io/artixlinux/artixlinu
 container it:
 
 1. plans the run with `ci-changed.sh` (full, incremental, or nothing to build: then the run ends);
-2. full runs: runs `mirror-cachyos.sh` before the build, so a missing or badly signed CachyOS package
-   fails the run in a minute (it fails unless every CachyOS signature verifies), then deletes
-   CachyOS's `.sig` files. Incremental runs: downloads the published `zpt-artix.db`, verifies its
+2. incremental runs: downloads the published `zpt-artix.db`, verifies its
    signature against `zpt-artix.asc`, and adds the release as the pacman repo `[zpt-artix-release]`,
    after the local `[zpt-artix]` (`repo/`), so a build installs unchanged zpt-artix packages it needs
    (`xlibre-xserver-devel`, `homestead-theme`) from the release, while a package built in this run
@@ -519,8 +479,7 @@ the only job with the signing secrets and the `contents: write` token. It downlo
    (+ `.sig`), then it deletes assets no longer in the repo, then sets the notes to the run's commit.
    Scheduled runs stop before this step: they never publish.
 
-Superseded (2026-12-04): every push rebuilt all packages (about 45 minutes) and ran
-`mirror-cachyos.sh` after the build, and one workflow-level concurrency group queued runs without
+Superseded (2026-12-04): every push rebuilt all packages (about 45 minutes), and one workflow-level concurrency group queued runs without
 cancelling them. The current flow is above, in `.github/workflows/repo.yml` and `ci-changed.sh`.
 
 `.github/workflows/nightly.yml` runs daily (11:43 UTC) and by hand (`gh workflow run nightly`). It
@@ -543,7 +502,7 @@ Results: <https://github.com/ztancrell/zpt-artix/actions>. Signing key `zpt-arti
 
 ## Install
 
-Once on each Artix machine, trust the repo key (only this key: the CachyOS key is not needed):
+Once on each Artix machine, trust the repo key:
 
 ```sh
 curl -sLO https://raw.githubusercontent.com/ztancrell/zpt-artix/master/zpt-artix.asc
@@ -634,7 +593,7 @@ scripts pass `sh -n`; the steps below are untested.
    ```
 
    That pulls Artix's `linux` and `linux-headers`; dkms builds the 12 T2 modules for every installed
-   kernel with headers. Not for `linux-cachyos-eac` (no headers for it here or in Artix).
+   kernel with headers.
 3. Blacklist: `t2-blacklist` stops the in-tree drivers the modules replace (`acpi_tad applesmc macsmc
    macsmc_acpi hid_apple hid_appletb_bl hid_appletb_kbd hid_magicmouse appletbdrm apple_bce
    apple_mfi_fastcharge apple_gmux sbs`). mkinitcpio's `modconf` hook copies it into the initramfs:

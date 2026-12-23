@@ -91,6 +91,7 @@ Checked in the Artix base-devel container, 2026-11-19 (built in `zpt-artix`):
   patches), 2. schedulers (scx, ananicy-cpp + rules), 3. system tuning (`cachyos-settings`
   ported to OpenRC), 4. gaming packages (`proton-cachyos`, `wine-cachyos` and similar).
   Not now: 5. whole-system x86-64-v3 rebuilds (thousands of packages, smallest gaming gain).
+  Superseded (2026-12-22) for 1: the desktop runs `linux-zen`, see the 2026-12-22 entry.
 - 2026-11-19: scx_loader starts on demand through D-Bus activation, handed to OpenRC: the
   activation file runs `rc-service scx_loader start`, so OpenRC supervises the only copy. Not
   in any runlevel by default. Unverified that dbus-daemon accepts an Exec that exits after
@@ -101,6 +102,7 @@ Checked in the Artix base-devel container, 2026-11-19 (built in `zpt-artix`):
   (checksum-proven), and ports `eac-setup`/`eac-status` off systemctl/bootctl. The CachyOS repo
   is never added on Artix. Unknown until a real EAC v2 game test: whether EAC v2 accepts this
   on Artix user space. EAC v1 (Proton's runtime) needs nothing.
+  Superseded (2026-12-22): all of it is dropped, see the 2026-12-22 entry.
 - 2026-11-19: ac-sandbox (acsandboxd) is not packaged for Artix; EAC v2 covers what it
   explored. The project stays in ~/projects/ac-sandbox.
 - 2026-11-19: CachyOS system tuning ships as one package, `zpt-artix-settings`, built from
@@ -112,13 +114,16 @@ Checked in the Artix base-devel container, 2026-11-19 (built in `zpt-artix`):
   (starts a systemd unit, helper uses timedatectl) and kerver's journalctl section. Dropped: systemd-only tweaks, CachyOS branding and
   services, NetworkManager `dns=systemd-resolved`. eac-setup/eac-status live in `eac-tools`.
   An explicit keep-list makes any new upstream file fail the build until reviewed.
+  Superseded (2026-12-22): `eac-tools` is dropped; eac-setup/eac-status are not shipped.
 - 2026-11-19: Pacman on Artix trusts only the owner's key. Mirrored CachyOS packages are
   verified against CachyOS's key, their CachyOS signatures discarded, and every package plus
   the db re-signed with a new `zpt-artix` key in `zpt-artix` CI (as zpt-cachy CI does). The
   owner creates the key; the private key lives only as a GitHub secret. Until CI exists, the
   local repo/ keeps CachyOS's .sig files (nothing installs from it yet).
+  Superseded (2026-12-22) for the mirroring: no CachyOS package is mirrored any more. The one-key rule holds.
 - 2026-11-19: An Artix pacman hook in `eac-tools` recopies the signed systemd-boot EFI to
   `$ESP/EFI/cachyos-eac/` after upgrades, only if eac-setup already put it there. No bootctl.
+  Superseded (2026-12-22): dropped with `eac-tools`.
 - 2026-11-19: zram stays the owner's current local setup, not packaged: 1.5x RAM, zstd,
   priority 100 (today `/etc/systemd/zram-generator.conf`, `zram-size = ram * 1.5`). On Artix:
   `/etc/conf.d/zramen` with `export ZRAM_SIZE=150`, `export ZRAM_COMP_ALGORITHM=zstd`,
@@ -178,8 +183,14 @@ Checked in the Artix base-devel container, 2026-11-19 (built in `zpt-artix`):
     the real binaries for t2-drop and airshare; an elogind sleep hook that re-attaches the Touch Bar
     after resume.
   - The 2019 Mac runs Artix's `linux` with `linux-headers` for the T2 DKMS modules. The EAC kernel
-    stays on the desktop; its headers are not mirrored.
+    stays on the desktop; its headers are not mirrored. Superseded (2026-12-22): the desktop runs
+    `linux-zen`.
 - 2026-12-04: CI builds only what changed: a push rebuilds the `pkgs/<dir>`s changed since the
   commit the release was built from (recorded in the release notes) and keeps every other published
   package and its signature; shared build scripts, keys or the workflow mean a full rebuild, as do
   the weekly run and a manual run. The `build`/`sign` job split stays as it was. See README "CI".
+- 2026-12-22: The desktop runs `linux-zen` (Artix `[galaxy]`), so this repo drops CachyOS's EAC kernel
+  and all that served it: `linux-cachyos-eac`, `cachyos-eac-signing-key`, `eac-tools`,
+  `systemd-boot-cachyos-signed-efi`, `mirror-cachyos.sh` and `keys/cachyos.asc`. Reason: CachyOS
+  deletes old versions from its mirror, and the 404 broke CI on 2026-11-21, 2026-12-04 and
+  2026-12-20. Every package is now built from `pkgs/`.

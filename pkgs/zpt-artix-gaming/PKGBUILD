@@ -11,7 +11,7 @@
 # - THP tmpfiles knobs: zpt-artix-settings ships CachyOS's thp.conf (defrag defer+madvise) instead.
 # - debugfs sched knobs: they tune EEVDF's slices and don't apply under scx.
 # - PulseAudio daemon.conf: PipeWire is used.
-# - linux-zen: the CachyOS EAC kernel is used.
+# - linux-zen: a kernel choice, not a setting; install it from Artix's [galaxy].
 # - Demo games, desktop, lightdm, wallpaper and skel files: ISO setup, not tuning.
 pkgname=zpt-artix-gaming
 pkgver=20261121

@@ -9,11 +9,12 @@ arch=(x86_64)
 url="https://gitlab.steamos.cloud/holo/dmemcg-booster"
 license=('MIT')
 depends=(glibc libgcc)
-makedepends=(cargo)
+makedepends=(cargo git)
 optdepends=('dmemcg-booster-openrc: OpenRC service')
-source=("${url}/-/archive/${_commit}/${pkgname}-${_commit}.tar.gz"
+# git, not the /-/archive/ tarball: the server answers 403 for that since December 2026.
+source=("${pkgname}-${_commit}::git+${url}.git#commit=${_commit}"
         rescan-no-dbus.patch)
-sha512sums=('df04d9e8dac6607559dd162bf1c06fe9c983d71a0a26f0bd8c5984d1ff771b307330e0e4e170874d5ed41929e631183439c7ee17cf699cc4d19ca1c2707d307e'
+sha512sums=('58787e8458d29a60a89ba5b7c871f9e496fa659835396eef6e724e51cdae491246a7fa3614283eb8414be2f042673d2ec47f8812a48c756301020ded1a13caa2'
             '463b9791c7fcde036b7c9618fcec7a2780045dc3aba8c5dc3097e7baa9ef8738211c2967e6fa349394a713a6f6212b785d8856d86904f88ab76e430eefc9f154')
 
 prepare() {

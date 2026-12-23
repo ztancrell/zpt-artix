@@ -10,8 +10,8 @@
 # repo states no version): 32 px DejaVu fonts, menu sizes and frame images doubled. GRUB_THEME is a
 # manual step (README).
 pkgname=homestead-hidpi
-_commit=97b2b60f632f370212742a444a5bfd09cace2af0
-pkgver=r60.g97b2b60
+_commit=8d48c13b82fb561dc68f9941b16079c47e570ba2
+pkgver=r91.g8d48c13
 pkgrel=1
 pkgdesc="2x HiDPI settings for the Homestead desktop (GDK, Xft.dpi, X and GTK cursor size, scaled tint2, Openbox and GRUB theme)"
 arch=('any')

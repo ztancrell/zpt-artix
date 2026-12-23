@@ -1,6 +1,5 @@
-# Build the packages in a clean Artix container, mirror CachyOS's EAC packages, check and sign
-# everything with the zpt-artix key, and publish the signed pacman repo as the assets of the
-# rolling release "repo". See README "CI".
+# Build the packages in a clean Artix container, check and sign everything with the zpt-artix key, and
+# publish the signed pacman repo as the assets of the rolling release "repo". See README "CI".
 # A push builds only the pkgs/ dirs changed since the commit the release was built from (ci-changed.sh);
 # job sign keeps every other package and its .sig from the release. The weekly run and a manual run
 # rebuild everything.
@@ -76,14 +75,6 @@ jobs:
           fi
           echo "mode=$mode" >> "$GITHUB_OUTPUT"
           { echo "## Plan: $mode (base ${base:-none})"; [ "$mode" = full ] || printf '%s\n\n%s\n' "$pass1" "$pass2"; } >> "$GITHUB_STEP_SUMMARY"
-      # Fail fast: the downloads and signature checks run before the long build.
-      - name: Mirror CachyOS's EAC packages
-        if: steps.plan.outputs.mode == 'full'
-        run: |
-          # Verifies each package against CachyOS's key by fingerprint and refuses on any failure.
-          ./mirror-cachyos.sh
-          # Pacman on Artix trusts only the zpt-artix key: drop CachyOS's signatures, re-signed below.
-          rm -v repo/*.sig
       - name: Set up the local repos
         if: steps.plan.outputs.mode != 'none'
         run: |

@@ -27,8 +27,8 @@ fi
 dirs=
 while IFS= read -r p; do
   case $p in
-    # Shared build scripts, keys and this workflow change how every package is built or signed.
-    build.sh|container-build.sh|mirror-cachyos.sh|ci-changed.sh|zpt-artix.asc|keys/*|.github/workflows/repo.yml)
+    # Shared build scripts, the signing key and the workflow change how every package is built or signed.
+    build.sh|container-build.sh|ci-changed.sh|zpt-artix.asc|.github/workflows/repo.yml)
       echo full; exit 0 ;;
     pkgs/*/*)
       d=${p#pkgs/}; d=${d%%/*}

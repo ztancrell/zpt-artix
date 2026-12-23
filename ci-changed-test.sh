@@ -22,8 +22,7 @@ check "dependency and dependent both changed" "pkgs/xlibre-input-libinput-homest
 check "dependent alone builds against the published dependency" "pkgs/xlibre-input-libinput-homestead/PKGBUILD" \
   "pkgs/xlibre-input-libinput-homestead/$nl"
 check "build.sh means full" "pkgs/dex/PKGBUILD${nl}build.sh" "full"
-check "mirror-cachyos.sh means full" "mirror-cachyos.sh" "full"
-check "keys/ means full" "keys/cachyos.asc" "full"
+check "the signing key means full" "zpt-artix.asc" "full"
 check "the workflow means full" ".github/workflows/repo.yml" "full"
 check "nightly.yml builds nothing" ".github/workflows/nightly.yml" "$nl"
 check "a removed package dir means full" "pkgs/no-such-package/PKGBUILD" "full"

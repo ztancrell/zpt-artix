@@ -1,5 +1,5 @@
-# Reference: CachyOS cachyos-settings 1:1.4.4-1 (built from the same CachyOS-Settings 1.4.4 tag as
-# eac-tools). Every upstream file must be on _keep or _drop: any other file fails the build, so new
+# Reference: CachyOS cachyos-settings 1:1.4.4-1 (built from the CachyOS-Settings 1.4.4
+# tag). Every upstream file must be on _keep or _drop: any other file fails the build, so new
 # upstream files get reviewed on a bump. Ported: game-performance (elogind-inhibit),
 # pci-latency.service (pci-latency.initd), user file limits (30-nofile.conf).
 pkgname=zpt-artix-settings
@@ -35,7 +35,8 @@ _keep=(
   usr/share/X11/xorg.conf.d/20-touchpad.conf
 )
 # Not installed: systemd-only (pci-latency.service, limits, zram and timesyncd are ported or left to
-# Artix's defaults), NetworkManager dns=systemd-resolved, CachyOS branding and services, eac-* (eac-tools).
+# Artix's defaults), NetworkManager dns=systemd-resolved, CachyOS branding and services, eac-* (they set up
+# CachyOS's EAC kernel, which this repo doesn't ship).
 # game-performance is ported in package().
 _drop=(
   '*.md'
