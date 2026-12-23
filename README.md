@@ -1,7 +1,6 @@
 # zpt-artix
 
-> [!NOTE]
-> **AI-assisted** <sup>[About my tags](https://github.com/ztancrell)</sup>
+[![AI-assisted](https://raw.githubusercontent.com/ztancrell/ztancrell/main/imgs/ai-assisted.svg)](https://github.com/ztancrell)
 
 My own Artix Linux (OpenRC) pacman repo: OpenRC scripts for services Artix has none for, and
 Artix rebuilds of packages from zpt-cachy (the owner's CachyOS repo; its GitHub repo was deleted
