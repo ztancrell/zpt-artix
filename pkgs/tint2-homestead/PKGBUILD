@@ -1,8 +1,8 @@
 # Based on Arch's tint2 PKGBUILD; built from homestead's fork, cmake flags as homestead builds it (no tint2conf).
 # /etc/xdg/tint2/tint2rc comes from homestead-theme instead.
 pkgname=tint2-homestead
-_commit=6629cfbc3ccf49a5b0f6006212ac096081b83a74
-pkgver=17.0.2.r23.g6629cfb
+_commit=5faf16e0d7a0f071c5d23d687a64f2c1da1cb510
+pkgver=17.0.2.r27.g5faf16e
 pkgrel=1
 pkgdesc="Panel/taskbar for X11 window managers (homestead fork)"
 arch=('x86_64')
