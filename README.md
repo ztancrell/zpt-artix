@@ -48,8 +48,9 @@ on 2026-11-23). See `DESIGN.md` for the idea and decisions.
       `reaper SteamLaunch AppId=<id>` processes and all their descendants from the login session's
       cgroup into `/sys/fs/cgroup/steam.game`, the only protected cgroup. That cgroup gets `cpu.weight`
       300 (the session has 100), so games keep their CPU priority. Steam games only, no Lutris or
-      Heroic. Not tested in a game yet: whether linux-zen 7.3.9 enforces the protection strongly
-      enough to matter is unverified. Known limits:
+      Heroic. Tested in one Proton game on linux-zen 7.3.9 (2026-12-31): with 7.8 of 8.0 GiB VRAM in
+      use, 0 MiB of the game was evicted and 134-220 MiB of the desktop session was. It felt less
+      stuttery until the match's final swarm; frame times were not measured. Known limits:
       - A running game is outside its elogind session's cgroup: ending the session may not close it,
         and looking up its session by PID may fail.
       - Games are recognised by command line only: any logged-in user can fake one to get the same

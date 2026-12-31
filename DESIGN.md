@@ -203,5 +203,7 @@ Checked in the Artix base-devel container, 2026-11-19 (built in `zpt-artix`):
   priority without starving the desktop. Only processes in a login session's cgroup are moved, so a
   fake `reaper` can't escape a limited cgroup. Accepted: games leave their elogind session's cgroup,
   and programs a game starts are protected too (see README).
-  Steam only: no Lutris or Heroic, no config file. Unverified: that linux-zen 7.3.9 enforces the
-  protection strongly enough to matter; no in-game test has been done.
+  Steam only: no Lutris or Heroic, no config file. Tested in one Proton game on linux-zen
+  7.3.9 (2026-12-31): with 7.8 of 8.0 GiB VRAM in use, 0 MiB of the game was evicted and 134-220 MiB
+  of the desktop session was. It felt less stuttery until the match's final swarm, where the cause
+  is not known yet; frame times were not measured.
