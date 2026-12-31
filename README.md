@@ -349,7 +349,10 @@ on 2026-11-23). See `DESIGN.md` for the idea and decisions.
     qbittorrent, mpv, steam, lutris, `heroic-games-launcher-bin`, mangohud, gamemode,
     gamescope, protontricks, git, github-cli, htop, fastfetch, ripgrep, flatpak, lact with
     `lact-openrc`, `zpt-artix-gaming`, goverlay, vkd3d, lib32-vkd3d, piper, solaar, and the AUR
-    packages above. Its optdepends name the rest, which a stock
+    packages above. It also ships `/usr/lib/sysusers.d/zpt-artix-gamemode.conf`, from which `esysusers`
+    creates the `gamemode` group on install (Artix's elogind build of gamemode leaves it out). Members can
+    change the CPU governor, GPU clocks and similar through gamemode without a password. Nobody is added:
+    run `sudo usermod -a -G gamemode <user>`, then log in again. Its optdepends name the rest, which a stock
     zpt-artix install can't resolve: ghidra, gitea-cli, fsarchiver, efitools,
     nano-syntax-highlighting, lib32-mangohud, umu-launcher, antimicrox, openrgb (Arch
     `[extra]`/`[multilib]` only), the AUR's
