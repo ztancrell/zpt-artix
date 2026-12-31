@@ -1,10 +1,11 @@
 # Reference: CachyOS dmemcg-booster PKGBUILD, without the systemd units: rescan-no-dbus.patch
-# replaces the systemd D-Bus signal loop. OpenRC script in dmemcg-booster-openrc.
+# replaces the systemd D-Bus signal loop, steam-game-cgroup.patch protects only Steam games.
+# OpenRC script in dmemcg-booster-openrc.
 pkgname=dmemcg-booster
 pkgver=0.1.3
 _commit=4305d7438ca81a5854fc1f62ead89eedd9fc0f0f
-pkgrel=1
-pkgdesc="Sets dmem cgroup protection (dmem.low) for GPU memory, rescanning the cgroup tree every 10 seconds"
+pkgrel=2
+pkgdesc="Protects running Steam games' GPU memory with the dmem cgroup controller (dmem.low)"
 arch=(x86_64)
 url="https://gitlab.steamos.cloud/holo/dmemcg-booster"
 license=('MIT')
@@ -13,14 +14,19 @@ makedepends=(cargo git)
 optdepends=('dmemcg-booster-openrc: OpenRC service')
 # git, not the /-/archive/ tarball: the server answers 403 for that since December 2026.
 source=("${pkgname}-${_commit}::git+${url}.git#commit=${_commit}"
-        rescan-no-dbus.patch)
+        rescan-no-dbus.patch
+        steam-game-cgroup.patch)
 sha512sums=('58787e8458d29a60a89ba5b7c871f9e496fa659835396eef6e724e51cdae491246a7fa3614283eb8414be2f042673d2ec47f8812a48c756301020ded1a13caa2'
-            '463b9791c7fcde036b7c9618fcec7a2780045dc3aba8c5dc3097e7baa9ef8738211c2967e6fa349394a713a6f6212b785d8856d86904f88ab76e430eefc9f154')
+            '463b9791c7fcde036b7c9618fcec7a2780045dc3aba8c5dc3097e7baa9ef8738211c2967e6fa349394a713a6f6212b785d8856d86904f88ab76e430eefc9f154'
+            '1bc592d84c422abf811878beebf0b1970c4adae21d0cdd566b78ae2ba8df38311e0d05419ada83147ec22c07db7490f216101a92296011d047bbac335b93e4ed')
 
 prepare() {
   # Upstream finds new cgroups through systemd's UnitNew D-Bus signal. Artix has no systemd, so
   # rescan the whole tree every 10 seconds instead; this also drops the dbus crate (no libdbus link).
   patch -d "${pkgname}-${_commit}" -Np1 -i ../rescan-no-dbus.patch
+  # Upstream protects every cgroup equally, which favours nothing. Move running Steam games into
+  # their own cgroup and protect only that one.
+  patch -d "${pkgname}-${_commit}" -Np1 -i ../steam-game-cgroup.patch
 }
 
 build() {

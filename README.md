@@ -35,13 +35,27 @@ on 2026-11-23). See `DESIGN.md` for the idea and decisions.
     supervised by OpenRC. In no runlevel by default.
   - `dmemcg-booster`: Valve's dmem cgroup daemon
     ([dmemcg-booster](https://gitlab.steamos.cloud/holo/dmemcg-booster), 0.1.3, commit `4305d74`,
-    MIT), without the systemd units. It sets `dmem.low` (protected GPU memory) to the full
-    `dmem.capacity` on cgroups, enabling the dmem controller in `cgroup.subtree_control` where needed,
-    and leaves users' own cgroups below `user-<id>.slice` alone. Every cgroup gets the same
-    protection: it does not detect games yet. `rescan-no-dbus.patch`: upstream finds new cgroups
-    through systemd's `UnitNew` D-Bus signal, which Artix never sends, so the patch rescans the whole
-    cgroup tree every 10 seconds instead (same walk as upstream's startup pass, cgroup-writing code
-    unchanged) and drops the D-Bus code and the `dbus` crate: links only glibc and libgcc.
+    MIT), without the systemd units. It protects the GPU memory of running Steam games: they get
+    `dmem.low` (protected GPU memory) set to the full `dmem.capacity`, every other cgroup gets 0. It
+    enables the dmem controller in `cgroup.subtree_control` where needed, and leaves users' own
+    cgroups below `user-<id>.slice` alone. Two patches:
+    - `rescan-no-dbus.patch`: upstream finds new cgroups through systemd's `UnitNew` D-Bus signal,
+      which Artix never sends, so the patch rescans the whole cgroup tree every 10 seconds instead
+      (same walk as upstream's startup pass) and drops the D-Bus code and the `dbus` crate: links
+      only glibc and libgcc.
+    - `steam-game-cgroup.patch`: upstream gives every cgroup the same protection, which favours
+      nothing. In the system instance, a scan every second moves Steam's
+      `reaper SteamLaunch AppId=<id>` processes and all their descendants from the login session's
+      cgroup into `/sys/fs/cgroup/steam.game`, the only protected cgroup. That cgroup gets `cpu.weight`
+      300 (the session has 100), so games keep their CPU priority. Steam games only, no Lutris or
+      Heroic. Not tested in a game yet: whether linux-zen 7.3.9 enforces the protection strongly
+      enough to matter is unverified. Known limits:
+      - A running game is outside its elogind session's cgroup: ending the session may not close it,
+        and looking up its session by PID may fail.
+      - Games are recognised by command line only: any logged-in user can fake one to get the same
+        GPU protection and CPU weight.
+      - Programs a game starts, such as a browser, are protected like the game.
+      - GPU memory a game allocates before it is moved (up to about a second) stays unprotected.
   - `dmemcg-booster-openrc`: OpenRC script `/etc/init.d/dmemcg-booster` (`supervise-daemon`, the
     system instance, needs `cgroups`). Output to `/var/log/dmemcg-booster.log`. In no runlevel by
     default: `rc-update add dmemcg-booster default`.

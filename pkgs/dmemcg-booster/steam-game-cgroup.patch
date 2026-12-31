@@ -1,0 +1,316 @@
+--- a/src/cgroup.rs
++++ b/src/cgroup.rs
+@@ -14,6 +14,16 @@ impl CGroup {
+         }
+     }
+ 
++    pub fn game() -> CGroup {
++        CGroup {
++            path: PathBuf::from("/sys/fs/cgroup/steam.game"),
++        }
++    }
++
++    pub fn is_game(&self) -> bool {
++        self.path == std::path::Path::new("/sys/fs/cgroup/steam.game")
++    }
++
+     pub fn is_root(&self) -> bool {
+         self.path == std::path::Path::new("/sys/fs/cgroup/")
+     }
+@@ -96,6 +106,18 @@ impl CGroup {
+         std::fs::write(self.path.join("cgroup.subtree_control"), control)
+     }
+ 
++    pub fn create(&self) -> Result<(), std::io::Error> {
++        std::fs::create_dir_all(&self.path)
++    }
++
++    pub fn add_process(&mut self, pid: u32) -> Result<(), std::io::Error> {
++        std::fs::write(self.path.join("cgroup.procs"), pid.to_string())
++    }
++
++    pub fn write_cpu_weight(&mut self, weight: u32) -> Result<(), std::io::Error> {
++        std::fs::write(self.path.join("cpu.weight"), weight.to_string())
++    }
++
+     fn parse_limits_file<P: AsRef<std::path::Path>>(file: P) -> Option<DMemLimit> {
+         if let Ok(str) = std::fs::read_to_string(file) {
+             let mut limit = DMemLimit::new();
+@@ -147,4 +169,8 @@ impl CGroup {
+     pub fn write_device_memory_low(&mut self, limit: &DMemLimit) {
+         self.write_limits_file(self.path.join("dmem.low"), limit);
+     }
++
++    pub fn has_device_memory_low(&self) -> bool {
++        self.path.join("dmem.low").exists()
++    }
+ }
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -1,8 +1,24 @@
+ use crate::cgroup::CGroup;
++use std::collections::HashSet;
+ use std::str::FromStr;
+ use std::time::Duration;
+ 
+ mod cgroup;
++mod steam;
++
++/* Relative to the cgroup root, as in /proc/<pid>/cgroup. The dot matters: elogind takes a plain
++ * alphanumeric name for a session ID.
++ */
++const GAME_CGROUP: &str = "/steam.game";
++/* The session's cgroup has the default 100. In one shared cgroup, nice favoured the game; between
++ * cgroups only the weight counts. 300 is 3:1 when the CPU is full, about what nice -5 gives.
++ */
++const GAME_CPU_WEIGHT: u32 = 300;
++/* GPU memory stays charged to the cgroup it was allocated in, so games have to be moved early. */
++const GAME_SCAN_INTERVAL: Duration = Duration::from_secs(1);
++const GAME_SCANS_PER_TREE_SCAN: u32 = 10;
++/* "No such process" */
++const ESRCH: i32 = 3;
+ 
+ fn user_slice_id(cgroup: &CGroup) -> Option<String> {
+     let parent = cgroup.parent();
+@@ -136,7 +152,14 @@ fn propagate_dmem_activation(cgroup: &mut CGroup, system: bool) {
+     if let None = limits {
+         return;
+     }
+-    cgroup.write_device_memory_low(&limits.unwrap());
++    let mut limits = limits.unwrap();
++    /* Protection only helps games if nothing else has it too. */
++    if system && !cgroup.is_game() {
++        for value in limits.values_mut() {
++            *value = 0;
++        }
++    }
++    cgroup.write_device_memory_low(&limits);
+ }
+ 
+ fn activate_dmem_in_descendants(cgroup: &mut CGroup, system: bool) {
+@@ -150,14 +173,83 @@ fn activate_dmem_in_descendants(cgroup: &mut CGroup, system: bool) {
+     }
+ }
+ 
++/* Moves running Steam games into their own cgroup. Returns warnings about what went wrong. */
++fn move_games() -> HashSet<String> {
++    let mut warnings = HashSet::new();
++
++    let processes = match steam::processes() {
++        Ok(processes) => processes,
++        Err(e) => {
++            warnings.insert(format!("Could not list processes: {}!", e));
++            return warnings;
++        }
++    };
++    let mut to_move = steam::game_processes(&processes);
++    /* Anything can call itself "reaper": don't let it out of a cgroup that may have limits. */
++    to_move.retain(|p| p.in_login_session());
++    if to_move.is_empty() {
++        return warnings;
++    }
++
++    let mut game = CGroup::game();
++    if let Err(e) = game.create() {
++        warnings.insert(format!("Could not create the game cgroup: {}!", e));
++        return warnings;
++    }
++    match game.write_cpu_weight(GAME_CPU_WEIGHT) {
++        Ok(()) => {}
++        /* No cpu controller: cgroups don't affect CPU time. */
++        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
++        Err(e) => {
++            warnings.insert(format!("Could not set the game cgroup's CPU weight: {}!", e));
++        }
++    }
++    /* Set the protection before moving anything in. */
++    propagate_dmem_activation(&mut game, true);
++    if !game.has_device_memory_low() {
++        warnings.insert(String::from("The game cgroup has no dmem controller!"));
++        return warnings;
++    }
++
++    for process in to_move {
++        match game.add_process(process.pid) {
++            Ok(()) => {
++                if let Some(app_id) = process.steam_app_id() {
++                    println!("Moved Steam game {:?} to {}", app_id, GAME_CGROUP);
++                }
++            }
++            /* The process exited since we listed it. */
++            Err(e) if e.raw_os_error() == Some(ESRCH) => {}
++            Err(e) => {
++                warnings.insert(format!("Could not move a game process: {}!", e));
++            }
++        }
++    }
++
++    warnings
++}
++
+ fn main() {
+     let system = std::env::args()
+         .into_iter()
+         .any(|a| a == "--use-system-bus");
+ 
+     /* No systemd on Artix to announce new units: rescan the whole tree every 10 seconds. */
++    let mut last_warnings = HashSet::new();
++    let mut scans = 0;
+     loop {
+-        activate_dmem_in_descendants(&mut CGroup::root(), system);
+-        std::thread::sleep(Duration::from_secs(10));
++        if system {
++            let warnings = move_games();
++            /* Don't repeat the same warning on every scan. */
++            for warning in warnings.difference(&last_warnings) {
++                println!("WARNING: {}", warning);
++            }
++            last_warnings = warnings;
++        }
++        if scans == 0 {
++            activate_dmem_in_descendants(&mut CGroup::root(), system);
++        }
++        scans = (scans + 1) % GAME_SCANS_PER_TREE_SCAN;
++        std::thread::sleep(GAME_SCAN_INTERVAL);
+     }
+ }
+--- /dev/null
++++ b/src/steam.rs
+@@ -0,0 +1,137 @@
++use std::collections::HashSet;
++
++#[derive(Debug)]
++pub struct Process {
++    pub pid: u32,
++    ppid: u32,
++    args: Vec<String>,
++    /* Path in the v2 hierarchy, e.g. "/c1" */
++    pub cgroup: String,
++}
++
++impl Process {
++    /* None if the process exited in the meantime. */
++    fn read(pid: u32) -> Option<Process> {
++        let dir = std::path::PathBuf::from(format!("/proc/{}", pid));
++        let cmdline = std::fs::read(dir.join("cmdline")).ok()?;
++        let status = std::fs::read(dir.join("status")).ok()?;
++        let cgroup = std::fs::read_to_string(dir.join("cgroup")).ok()?;
++
++        Some(Process {
++            pid,
++            ppid: String::from_utf8_lossy(&status)
++                .lines()
++                .find_map(|l| l.strip_prefix("PPid:"))?
++                .trim()
++                .parse()
++                .ok()?,
++            args: String::from_utf8_lossy(&cmdline)
++                .split('\0')
++                .map(String::from)
++                .collect(),
++            /* v1 hierarchies have their own lines, the v2 one always starts with "0::". */
++            cgroup: cgroup
++                .lines()
++                .find_map(|l| l.strip_prefix("0::"))?
++                .to_string(),
++        })
++    }
++
++    /* elogind names a session's cgroup after its ID, "/c1" or "/1". */
++    pub fn in_login_session(&self) -> bool {
++        self.cgroup.strip_prefix('/').is_some_and(|name| {
++            let id = name.strip_prefix('c').unwrap_or(name);
++            !id.is_empty() && id.bytes().all(|b| b.is_ascii_digit())
++        })
++    }
++
++    /* The "AppId=<id>" argument if this is the reaper process Steam starts each game under. */
++    pub fn steam_app_id(&self) -> Option<&str> {
++        let (name, args) = self.args.split_first()?;
++        if name.rsplit('/').next() != Some("reaper") || !args.iter().any(|a| a == "SteamLaunch") {
++            return None;
++        }
++        args.iter()
++            .find(|a| a.starts_with("AppId="))
++            .map(|a| a.as_str())
++    }
++}
++
++pub fn processes() -> Result<Vec<Process>, std::io::Error> {
++    Ok(std::fs::read_dir("/proc")?
++        .filter_map(|entry| entry.ok()?.file_name().to_str()?.parse().ok())
++        .filter_map(Process::read)
++        .collect())
++}
++
++/* Every Steam game's reaper and all its descendants. Parents come before their children, so that
++ * once a parent has been moved, whatever it forks next starts in the right cgroup already.
++ */
++pub fn game_processes(processes: &[Process]) -> Vec<&Process> {
++    let mut games: Vec<&Process> = processes
++        .iter()
++        .filter(|p| p.steam_app_id().is_some())
++        .collect();
++    let mut seen: HashSet<u32> = games.iter().map(|p| p.pid).collect();
++
++    let mut next = 0;
++    while next < games.len() {
++        let parent = games[next].pid;
++        games.extend(
++            processes
++                .iter()
++                .filter(|p| p.ppid == parent && seen.insert(p.pid)),
++        );
++        next += 1;
++    }
++
++    games
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    fn process(pid: u32, ppid: u32, args: &[&str]) -> Process {
++        Process {
++            pid,
++            ppid,
++            args: args.iter().map(|a| a.to_string()).collect(),
++            cgroup: String::from("/c1"),
++        }
++    }
++
++    #[test]
++    fn picks_only_the_reaper_and_its_descendants() {
++        /* The game comes before its parents: pids can wrap around. */
++        let processes = [
++            process(5, 40, &["Z:\\game.exe"]),
++            process(10, 1, &["/home/u/.local/share/Steam/ubuntu12_32/steam"]),
++            process(20, 10, &["./steamwebhelper", "-lang=en_US"]),
++            process(
++                30,
++                10,
++                &["/home/u/Steam/reaper", "SteamLaunch", "AppId=1268750", "--", "proton"],
++            ),
++            process(40, 30, &["pv-adverb"]),
++            process(41, 40, &["wineserver"]),
++            process(50, 1, &["grep", "SteamLaunch", "AppId=1268750"]),
++        ];
++
++        let pids: Vec<u32> = game_processes(&processes).iter().map(|p| p.pid).collect();
++        assert_eq!(pids, [30, 40, 5, 41]);
++    }
++
++    #[test]
++    fn only_login_sessions_count() {
++        let in_session = |cgroup: &str| {
++            let mut p = process(1, 0, &[]);
++            p.cgroup = cgroup.to_string();
++            p.in_login_session()
++        };
++        assert!(in_session("/c1") && in_session("/12"));
++        for other in ["/", "/c", "/steam.game", "/cpu80", "/openrc.cupsd", "/c1/limited", "/docker/12"] {
++            assert!(!in_session(other), "{}", other);
++        }
++    }
++}

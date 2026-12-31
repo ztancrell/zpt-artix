@@ -149,6 +149,7 @@ Checked in the Artix base-devel container, 2026-11-19 (built in `zpt-artix`):
   Facts (source tag 0.1.3): no libsystemd use, no game detection; its user instance's writes
   fail even on CachyOS; Artix's kernel has CONFIG_CGROUP_DMEM=y. Superseded: the open question
   "`dmemcg-booster` depends on systemd cgroup slices: drop, or rebuild from scratch?"
+  Superseded: the equal `dmem.low` for every cgroup; see the 2026-12-31 entry.
 - 2026-11-19: obsidian and heroic-games-launcher ship in `zpt-artix` as upstream's prebuilt
   binaries with their bundled Electron (`obsidian-bin`, `heroic-games-launcher-bin`), since both
   need Electron 43 and Artix stops at 42. Both go in `zpt-artix-apps`.
@@ -194,3 +195,13 @@ Checked in the Artix base-devel container, 2026-11-19 (built in `zpt-artix`):
   `systemd-boot-cachyos-signed-efi`, `mirror-cachyos.sh` and `keys/cachyos.asc`. Reason: CachyOS
   deletes old versions from its mirror, and the 404 broke CI on 2026-11-21, 2026-12-04 and
   2026-12-20. Every package is now built from `pkgs/`.
+- 2026-12-31: dmemcg-booster favours running Steam games. On the desktop X, Firefox, Steam and the
+  games all share elogind's session cgroup (`/sys/fs/cgroup/c1`), so equal protection favoured
+  nothing. A scan every second now moves Steam's `reaper SteamLaunch AppId=<id>` processes and their
+  descendants into `/sys/fs/cgroup/steam.game`, which gets the full `dmem.low`; every other cgroup gets 0
+  (tree walk still every 10 seconds). `cpu.weight` 300 against the session's 100 keeps the game's CPU
+  priority without starving the desktop. Only processes in a login session's cgroup are moved, so a
+  fake `reaper` can't escape a limited cgroup. Accepted: games leave their elogind session's cgroup,
+  and programs a game starts are protected too (see README).
+  Steam only: no Lutris or Heroic, no config file. Unverified: that linux-zen 7.3.9 enforces the
+  protection strongly enough to matter; no in-game test has been done.
